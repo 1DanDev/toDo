@@ -1,43 +1,24 @@
-# toDo personal · 0.1.2
+# toDo personal · 0.2.0
 
-Prototipo de PWA personal inspirado en la organización de Microsoft To Do. HTML/CSS/JS sin framework, IndexedDB, service worker, Cloudflare Workers + D1. Un único espacio privado, sin cuentas múltiples.
+PWA personal con HTML/CSS/JS, IndexedDB, service worker, Workers y D1. Un espacio compartido entre los dispositivos autorizados por Cloudflare Access. No hay cuentas internas ni contraseña de sincronización.
 
-## Vista local (sin sincronización)
-
-Con Python instalado, desde la carpeta del proyecto:
-
-```sh
-python -m http.server 8000 --directory public
-```
-
-Abre http://localhost:8000. Puedes crear tareas y listas, completar, marcar importancia, asignar fecha, notas y agregar a Mi día. IndexedDB conserva los datos en ese navegador. La caché offline se instala tras la primera carga. La URL local no es accesible como PWA segura desde otros dispositivos sin HTTPS.
-
-## Publicación y sincronización (Cloudflare)
-
-Requiere Node.js, una cuenta de Cloudflare y acceso a Workers/D1. Desde la raíz:
-
+## Desarrollo y despliegue
+Node.js 22 o superior recomendado.
 ```sh
 npm install
+npm test
 npx wrangler login
-```
-
-La base D1 de este proyecto ya está vinculada en wrangler.jsonc. Para otro entorno, crea una base independiente y cambia el ID. Para desplegar:
-
-```sh
 npm run deploy
-npx wrangler secret put SYNC_TOKEN
 ```
+Workers Builds: rama main, raíz /, build `npm test`, deploy `npm run deploy`. Desactivar Preview builds. Las migraciones se aplican automáticamente. No se requiere SYNC_TOKEN. Retirar el secreto anterior de compilación y ejecución tras validar el nuevo despliegue.
 
-Se admite cualquier clave no vacía para pruebas. Para datos reales utiliza una clave exclusiva, aleatoria y larga generada con tu gestor de contraseñas. Evita palabras comunes: el endpoint de sincronización es público y no tiene limitación de intentos específica de autenticación. Usa caracteres ASCII imprimibles sin espacios al inicio o final para evitar diferencias de codificación o recorte. No la subas a GitHub. Abre la URL HTTPS que devuelve el despliegue en todos los dispositivos y, desde el engranaje, introduce esa misma clave. En iOS usa Safari > Compartir > Agregar a inicio; en Android/desktop utiliza el menú de instalación del navegador compatible.
+Cloudflare Access: proteger **All traffic** del Worker, con política Allow limitada a los miembros de la cuenta (solo el propietario si es una cuenta individual). ACCESS_ISSUER y ACCESS_AUD en wrangler.jsonc identifican la aplicación, no son secretos. La API valida JWT firmado, emisor, audiencia y caducidad mediante jose y las claves públicas del equipo. Una política por correo específico es recomendable si la cuenta tiene otros miembros. No desactivar Access. No almacenar datos sensibles sin revisar protección local, sesiones y permisos. IndexedDB conserva las tareas en el perfil local incluso sin sesión activa; no hay cifrado local ni separación por usuario.
 
-La clave se conserva en IndexedDB en cada dispositivo; cualquier persona con acceso al perfil del navegador puede obtenerla. No es cifrado de extremo a extremo, no hay gestión de sesiones ni revocación individual. Utiliza una clave exclusiva; cambia el secreto si se pierde un dispositivo. El servidor nunca incluye la clave en archivos públicos. No uses esta versión para datos sensibles. Para producción conviene autenticación por sesión/passkey y endurecimiento adicional.
+## Uso
+Abre la URL HTTPS e inicia sesión con Cloudflare Access cuando sea necesario. La sincronización inicia automáticamente y no pide una clave adicional. En configuración puedes sincronizar ahora, renovar sesión o exportar JSON. Para instalar, usa el menú del navegador; en iOS, Safari > Compartir > Agregar a inicio. Si vienes de v0.1.x, cierra todas las pestañas de toDo y vuelve a abrir en línea para actualizar el service worker; no borres los datos del sitio (podrías perder cambios pendientes).
 
 ## Sincronización
-
-Cola local de cambios, operaciones identificadas por UUID, lotes de 20 y cambios parciales por campo. Se envían al iniciar, editar, volver a la app, recuperar conexión y con consultas adaptativas de 30 s a 5 min mientras está visible, enviando solo los registros modificados desde el último cursor (páginas de hasta 200). Si dos dispositivos cambian el mismo campo, prevalece el último cambio recibido por el servidor. Las eliminaciones prevalecen sobre ediciones tardías. No se garantiza sincronización con la app cerrada en iOS. Las operaciones y registros borrados se mantienen en el servidor para evitar duplicados/resurrecciones; en versiones futuras se debe compactar. Una pestaña activa por dispositivo recomendada en esta versión; no se implementó coordinación de escrituras entre pestañas. El respaldo JSON es exportable, aún sin importación.
-
-Para despliegue automático desde Workers Builds, selecciona main, directorio raíz, comando de compilación `npm test` y comando de despliegue `npm run deploy`. El token de compilación debe permitir migraciones D1. Configura SYNC_TOKEN como secreto de ejecución, no de compilación. Desactiva los despliegues de ramas no productivas para evitar compartir la base de producción.
+Cola local con UUID, lotes de 20, cambios parciales, cursor de revisiones y páginas de 200. Consultas adaptativas de 30 segundos a 5 minutos mientras visible; sincronización al editar, abrir y recuperar Internet. Cambios concurrentes del mismo campo: prevalece el último recibido. Las eliminaciones no se revierten por ediciones tardías. Una pestaña activa por dispositivo recomendada. No se garantiza sincronización con la aplicación cerrada. La importación JSON, compactación y separación de usuarios son futuras mejoras.
 
 ## Pruebas
-
-`npm test` ejecuta pruebas de modelo y validación. No requiere instalación de dependencias. La sincronización real con D1 y la instalación en dispositivos deben validarse después del despliegue. Próximos pasos: edición/borrado de listas, pasos de tareas, recordatorios, recurrencia, importación Microsoft To Do y CLI.
+`npm test` incluye modelo, validación de operaciones, rechazo de solicitudes no autenticadas y JWT con claves de prueba. Falta comprobar despliegue real, inicio de sesión, D1, instalación y sincronización entre dispositivos.

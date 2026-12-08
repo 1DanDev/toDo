@@ -18,9 +18,8 @@
     }
   ],
   "preview_urls": false,
-  "secrets": {
-    "required": [
-      "SYNC_TOKEN"
-    ]
+  "vars": {
+    "ACCESS_AUD": "6de8cc4f79953c8231c62c14c4723af94131f84917fa10051b32e6e865a344d9",
+    "ACCESS_ISSUER": "https://jolly-smoke-2438.cloudflareaccess.com"
   }
 }

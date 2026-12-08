@@ -1,0 +1,20 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {generateKeyPair,SignJWT,exportJWK,createLocalJWKSet} from 'jose';
+import {verifyAccessToken} from '../src/access.js';
+test('Access verifies signature, issuer, audience and expiration',async()=>{
+ const {privateKey,publicKey}=await generateKeyPair('RS256',{extractable:true});
+ const jwk=await exportJWK(publicKey);jwk.kid='test';jwk.alg='RS256';
+ const keys=createLocalJWKSet({keys:[jwk]});
+ const issuer='https://team.example.test',audience='app-aud';
+ const make=(aud=audience,iss=issuer,exp='5m',type='app')=>new SignJWT({type,email:'user@example.test'}).setProtectedHeader({alg:'RS256',kid:'test'}).setIssuer(iss).setAudience(aud).setSubject('test-user').setIssuedAt().setExpirationTime(exp).sign(privateKey);
+ assert.equal(await verifyAccessToken(await make(),issuer,audience,keys),true);
+ assert.equal(await verifyAccessToken(await make('other'),issuer,audience,keys),false);
+ assert.equal(await verifyAccessToken(await make(audience,'https://other.test'),issuer,audience,keys),false);
+ assert.equal(await verifyAccessToken(await make(audience,issuer,'-1h'),issuer,audience,keys),false);
+ assert.equal(await verifyAccessToken(await make(audience,issuer,'5m','org'),issuer,audience,keys),false);
+ assert.equal(await verifyAccessToken('fake.jwt.token',issuer,audience,keys),false);
+ const wrong=await generateKeyPair('RS256');
+ const forged=await new SignJWT({type:'app',email:'user@example.test'}).setProtectedHeader({alg:'RS256',kid:'test'}).setIssuer(issuer).setAudience(audience).setSubject('test-user').setIssuedAt().setExpirationTime('5m').sign(wrong.privateKey);
+ assert.equal(await verifyAccessToken(forged,issuer,audience,keys),false);
+});

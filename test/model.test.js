@@ -8,14 +8,13 @@ test('incremental sync preserves unchanged records and replaces changed records'
 test('incremental sync retains deletion markers',()=>{assert.deepEqual(mergeDelta([{id:'a',title:'A'}],[{id:'a',deleted:true}]),[{id:'a',deleted:true}]);});
 test('idle polling backs off up to five minutes and resets after changes',()=>{assert.equal(nextDelay(30000,false),60000);assert.equal(nextDelay(240000,false),300000);assert.equal(nextDelay(300000,true),30000);});
 
-test('short nonempty key authenticates; wrong key does not reach D1',async()=>{
+
+test('requests without verified Access assertion cannot reach D1',async()=>{
  const {default:worker}=await import('../src/worker.js');
- let calls=0;
- const env={SYNC_TOKEN:'prueba',DB:{prepare(){return{bind(){return this;}};},async batch(){calls++;return [{results:[]}];}}};
- const req=token=>new Request('https://example.test/api/sync',{method:'POST',headers:{Authorization:'Bearer '+token,'Content-Type':'application/json'},body:JSON.stringify({ops:[],cursor:0})});
- assert.equal((await worker.fetch(req('incorrecta'),env)).status,401);
+ let calls=0;const env={ACCESS_ISSUER:'https://example.test',ACCESS_AUD:'test-aud',DB:{async batch(){calls++;}}};
+ const req=headers=>new Request('https://example.test/api/sync',{method:'POST',headers:{'Content-Type':'application/json',...headers},body:JSON.stringify({ops:[],cursor:0})});
+ assert.equal((await worker.fetch(req({}),env)).status,401);
+ assert.equal((await worker.fetch(req({'Authorization':'Bearer old-key'}),env)).status,401);
+ assert.equal((await worker.fetch(req({}),{})).status,503);
  assert.equal(calls,0);
- assert.equal((await worker.fetch(req('prueba'),env)).status,200);
- assert.equal(calls,1);
- assert.equal((await worker.fetch(req('prueba'),{...env,SYNC_TOKEN:''})).status,503);
 });

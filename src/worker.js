@@ -1,3 +1,4 @@
+import {authorized} from './access.js';
 const json = (data,status=200) => Response.json(data,{status,headers:{'Cache-Control':'no-store'}});
 const validId = s => typeof s==='string' && /^[a-zA-Z0-9_-]{1,80}$/.test(s);
 export function validOp(o){
@@ -7,17 +8,14 @@ export function validOp(o){
  const checks=o.kind==='list'?{title:v=>typeof v==='string'&&v.length<=200}:{title:v=>typeof v==='string'&&v.length<=500,notes:v=>typeof v==='string'&&v.length<=10000,done:v=>typeof v==='boolean',important:v=>typeof v==='boolean',listId:v=>v===null||validId(v),due:v=>v===null||typeof v==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(v),day:v=>v===null||typeof v==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(v),created:v=>typeof v==='string'&&v.length<=40};
  return Object.keys(p).every(k=>Object.hasOwn(checks,k)&&checks[k](p[k]));
 }
-async function authorized(req,env){
- if(typeof env.SYNC_TOKEN!=='string'||!env.SYNC_TOKEN.trim())return false;
- const given=req.headers.get('Authorization')||'';
- const enc=new TextEncoder();const [a,b]=await Promise.all([crypto.subtle.digest('SHA-256',enc.encode(given)),crypto.subtle.digest('SHA-256',enc.encode('Bearer '+env.SYNC_TOKEN))]);
- const aa=new Uint8Array(a),bb=new Uint8Array(b);let d=0;for(let i=0;i<aa.length;i++)d|=aa[i]^bb[i];return d===0;
-}
 export default {async fetch(req,env){
  const u=new URL(req.url);if(!u.pathname.startsWith('/api/'))return env.ASSETS.fetch(req);
  if(u.pathname!=='/api/sync'||req.method!=='POST')return json({error:'No encontrado'},404);
- if(typeof env.SYNC_TOKEN!=='string'||!env.SYNC_TOKEN.trim())return json({error:'Clave de sincronización no configurada'},503);
- if(!await authorized(req,env))return json({error:'Clave de sincronización inválida o no configurada'},401);
+ if(!env.ACCESS_ISSUER||!env.ACCESS_AUD)return json({error:'Access no configurado'},503);
+ if(!await authorized(req,env))return json({error:'Sesión de Cloudflare requerida'},401);
+ const origin=req.headers.get('Origin');
+ if(origin&&origin!==u.origin)return json({error:'Origen no permitido'},403);
+ if(!(req.headers.get('Content-Type')||'').toLowerCase().startsWith('application/json'))return json({error:'Se requiere JSON'},415);
  let body;try{body=await req.json()}catch{return json({error:'JSON inválido'},400)}
  if(!Array.isArray(body?.ops)||body.ops.length>20||!body.ops.every(validOp))return json({error:'Operaciones inválidas'},400);
  const cursor=body.cursor??0;
