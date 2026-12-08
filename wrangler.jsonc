@@ -1,1 +1,21 @@
-{"name":"todo-personal","main":"src/worker.js","compatibility_date":"2026-12-08","assets":{"directory":"./public","binding":"ASSETS","run_worker_first":["/api/*"]},"d1_databases":[{"binding":"DB","database_name":"todo-personal","database_id":"REEMPLAZAR_CON_ID_D1","migrations_dir":"migrations"}]}
+{
+  "name": "todo-personal",
+  "main": "src/worker.js",
+  "compatibility_date": "2026-12-08",
+  "assets": {
+    "directory": "./public",
+    "binding": "ASSETS",
+    "run_worker_first": [
+      "/api/*"
+    ]
+  },
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "todo-personal",
+      "database_id": "17e51119-8fbf-4584-8d7d-be78fb421a20",
+      "migrations_dir": "migrations"
+    }
+  ],
+  "preview_urls": false
+}

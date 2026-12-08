@@ -19,16 +19,18 @@ export default {async fetch(req,env){
  if(!await authorized(req,env))return json({error:'Clave de sincronización inválida o no configurada'},401);
  let body;try{body=await req.json()}catch{return json({error:'JSON inválido'},400)}
  if(!Array.isArray(body?.ops)||body.ops.length>20||!body.ops.every(validOp))return json({error:'Operaciones inválidas'},400);
+ const cursor=body.cursor??0;
+ if(!Number.isSafeInteger(cursor)||cursor<0)return json({error:'Cursor inválido'},400);
  const statements=[];
  for(const o of body.ops){
   if(o.action==='patch'){
-   statements.push(env.DB.prepare("INSERT INTO entities(id,kind,data,deleted) SELECT ?1,?2,json(?3),0 WHERE NOT EXISTS(SELECT 1 FROM applied WHERE id=?4) ON CONFLICT(id) DO UPDATE SET data=json_patch(entities.data,excluded.data) WHERE entities.deleted=0 AND entities.kind=excluded.kind").bind(o.id,o.kind,JSON.stringify(o.patch),o.opId));
+   statements.push(env.DB.prepare("INSERT INTO entities(id,kind,data,deleted,revision) SELECT ?1,?2,json(?3),0,(SELECT COALESCE(MAX(revision),0)+1 FROM entities) WHERE NOT EXISTS(SELECT 1 FROM applied WHERE id=?4) ON CONFLICT(id) DO UPDATE SET data=json_patch(entities.data,excluded.data), revision=excluded.revision WHERE entities.deleted=0 AND entities.kind=excluded.kind").bind(o.id,o.kind,JSON.stringify(o.patch),o.opId));
   }else{
-   statements.push(env.DB.prepare("INSERT INTO entities(id,kind,data,deleted) SELECT ?1,?2,'{}',1 WHERE NOT EXISTS(SELECT 1 FROM applied WHERE id=?3) ON CONFLICT(id) DO UPDATE SET deleted=1 WHERE entities.kind=excluded.kind").bind(o.id,o.kind,o.opId));
+   statements.push(env.DB.prepare("INSERT INTO entities(id,kind,data,deleted,revision) SELECT ?1,?2,'{}',1,(SELECT COALESCE(MAX(revision),0)+1 FROM entities) WHERE NOT EXISTS(SELECT 1 FROM applied WHERE id=?3) ON CONFLICT(id) DO UPDATE SET deleted=1, revision=excluded.revision WHERE entities.kind=excluded.kind AND entities.deleted=0").bind(o.id,o.kind,o.opId));
   }
   statements.push(env.DB.prepare('INSERT OR IGNORE INTO applied(id) VALUES (?)').bind(o.opId));
  }
- statements.push(env.DB.prepare('SELECT id,kind,data,deleted FROM entities'));
+ statements.push(env.DB.prepare('SELECT id,kind,data,deleted,revision FROM entities WHERE revision>? ORDER BY revision LIMIT 200').bind(cursor));
  const results=await env.DB.batch(statements);const rows=results.at(-1).results;
- return json({ack:body.ops.map(o=>o.opId),entities:rows.map(r=>({id:r.id,kind:r.kind,deleted:!!r.deleted,...JSON.parse(r.data)}))});
+ return json({ack:body.ops.map(o=>o.opId),cursor:rows.at(-1)?.revision??cursor,more:rows.length===200,entities:rows.map(r=>({id:r.id,kind:r.kind,deleted:!!r.deleted,...JSON.parse(r.data)}))});
 }};

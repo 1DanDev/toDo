@@ -1,4 +1,4 @@
-# toDo personal · 0.1.0
+# toDo personal · 0.1.1
 
 Prototipo de PWA personal inspirado en la organización de Microsoft To Do. HTML/CSS/JS sin framework, IndexedDB, service worker, Cloudflare Workers + D1. Un único espacio privado, sin cuentas múltiples.
 
@@ -19,15 +19,13 @@ Requiere Node.js, una cuenta de Cloudflare y acceso a Workers/D1. Desde la raíz
 ```sh
 npm install
 npx wrangler login
-npx wrangler d1 create todo-personal
 ```
 
-Copia el database_id que devuelve Cloudflare en wrangler.jsonc, reemplazando REEMPLAZAR_CON_ID_D1. Después:
+La base D1 de este proyecto ya está vinculada en wrangler.jsonc. Para otro entorno, crea una base independiente y cambia el ID. Para desplegar:
 
 ```sh
-npx wrangler d1 migrations apply todo-personal --remote
-npx wrangler secret put SYNC_TOKEN
 npm run deploy
+npx wrangler secret put SYNC_TOKEN
 ```
 
 Usa una clave aleatoria de al menos 32 caracteres (por ejemplo, generada con tu gestor de contraseñas) cuando Wrangler la solicite. No la subas a GitHub. Abre la URL HTTPS que devuelve el despliegue en todos los dispositivos y, desde el engranaje, introduce esa misma clave. En iOS usa Safari > Compartir > Agregar a inicio; en Android/desktop utiliza el menú de instalación del navegador compatible.
@@ -36,7 +34,9 @@ La clave se conserva en IndexedDB en cada dispositivo; cualquier persona con acc
 
 ## Sincronización
 
-Cola local de cambios, operaciones identificadas por UUID, lotes de 20 y cambios parciales por campo. Se envían al iniciar, editar, volver a la app, recuperar conexión y cada 15 s mientras está visible. Si dos dispositivos cambian el mismo campo, prevalece el último cambio recibido por el servidor. Las eliminaciones prevalecen sobre ediciones tardías. No se garantiza sincronización con la app cerrada en iOS. Las operaciones y registros borrados se mantienen en el servidor para evitar duplicados/resurrecciones; en versiones futuras se debe compactar y paginar. Una pestaña activa por dispositivo recomendada en esta versión; no se implementó coordinación de escrituras entre pestañas. El respaldo JSON es exportable, aún sin importación.
+Cola local de cambios, operaciones identificadas por UUID, lotes de 20 y cambios parciales por campo. Se envían al iniciar, editar, volver a la app, recuperar conexión y con consultas adaptativas de 30 s a 5 min mientras está visible, enviando solo los registros modificados desde el último cursor (páginas de hasta 200). Si dos dispositivos cambian el mismo campo, prevalece el último cambio recibido por el servidor. Las eliminaciones prevalecen sobre ediciones tardías. No se garantiza sincronización con la app cerrada en iOS. Las operaciones y registros borrados se mantienen en el servidor para evitar duplicados/resurrecciones; en versiones futuras se debe compactar. Una pestaña activa por dispositivo recomendada en esta versión; no se implementó coordinación de escrituras entre pestañas. El respaldo JSON es exportable, aún sin importación.
+
+Para despliegue automático desde Workers Builds, selecciona main, directorio raíz, comando de compilación `npm test` y comando de despliegue `npm run deploy`. El token de compilación debe permitir migraciones D1. Configura SYNC_TOKEN como secreto de ejecución, no de compilación. Desactiva los despliegues de ramas no productivas para evitar compartir la base de producción.
 
 ## Pruebas
 
