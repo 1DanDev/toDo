@@ -17,5 +17,10 @@
       "migrations_dir": "migrations"
     }
   ],
-  "preview_urls": false
+  "preview_urls": false,
+  "secrets": {
+    "required": [
+      "SYNC_TOKEN"
+    ]
+  }
 }
