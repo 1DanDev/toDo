@@ -1,4 +1,4 @@
-# toDo personal · 0.1.1
+# toDo personal · 0.1.2
 
 Prototipo de PWA personal inspirado en la organización de Microsoft To Do. HTML/CSS/JS sin framework, IndexedDB, service worker, Cloudflare Workers + D1. Un único espacio privado, sin cuentas múltiples.
 
@@ -28,7 +28,7 @@ npm run deploy
 npx wrangler secret put SYNC_TOKEN
 ```
 
-Usa una clave aleatoria de al menos 32 caracteres (por ejemplo, generada con tu gestor de contraseñas) cuando Wrangler la solicite. No la subas a GitHub. Abre la URL HTTPS que devuelve el despliegue en todos los dispositivos y, desde el engranaje, introduce esa misma clave. En iOS usa Safari > Compartir > Agregar a inicio; en Android/desktop utiliza el menú de instalación del navegador compatible.
+Se admite cualquier clave no vacía para pruebas. Para datos reales utiliza una clave exclusiva, aleatoria y larga generada con tu gestor de contraseñas. Evita palabras comunes: el endpoint de sincronización es público y no tiene limitación de intentos específica de autenticación. Usa caracteres ASCII imprimibles sin espacios al inicio o final para evitar diferencias de codificación o recorte. No la subas a GitHub. Abre la URL HTTPS que devuelve el despliegue en todos los dispositivos y, desde el engranaje, introduce esa misma clave. En iOS usa Safari > Compartir > Agregar a inicio; en Android/desktop utiliza el menú de instalación del navegador compatible.
 
 La clave se conserva en IndexedDB en cada dispositivo; cualquier persona con acceso al perfil del navegador puede obtenerla. No es cifrado de extremo a extremo, no hay gestión de sesiones ni revocación individual. Utiliza una clave exclusiva; cambia el secreto si se pierde un dispositivo. El servidor nunca incluye la clave en archivos públicos. No uses esta versión para datos sensibles. Para producción conviene autenticación por sesión/passkey y endurecimiento adicional.
 

@@ -8,7 +8,7 @@ export function validOp(o){
  return Object.keys(p).every(k=>Object.hasOwn(checks,k)&&checks[k](p[k]));
 }
 async function authorized(req,env){
- if(!env.SYNC_TOKEN||env.SYNC_TOKEN.length<32)return false;
+ if(typeof env.SYNC_TOKEN!=='string'||!env.SYNC_TOKEN.trim())return false;
  const given=req.headers.get('Authorization')||'';
  const enc=new TextEncoder();const [a,b]=await Promise.all([crypto.subtle.digest('SHA-256',enc.encode(given)),crypto.subtle.digest('SHA-256',enc.encode('Bearer '+env.SYNC_TOKEN))]);
  const aa=new Uint8Array(a),bb=new Uint8Array(b);let d=0;for(let i=0;i<aa.length;i++)d|=aa[i]^bb[i];return d===0;
@@ -16,6 +16,7 @@ async function authorized(req,env){
 export default {async fetch(req,env){
  const u=new URL(req.url);if(!u.pathname.startsWith('/api/'))return env.ASSETS.fetch(req);
  if(u.pathname!=='/api/sync'||req.method!=='POST')return json({error:'No encontrado'},404);
+ if(typeof env.SYNC_TOKEN!=='string'||!env.SYNC_TOKEN.trim())return json({error:'Clave de sincronización no configurada'},503);
  if(!await authorized(req,env))return json({error:'Clave de sincronización inválida o no configurada'},401);
  let body;try{body=await req.json()}catch{return json({error:'JSON inválido'},400)}
  if(!Array.isArray(body?.ops)||body.ops.length>20||!body.ops.every(validOp))return json({error:'Operaciones inválidas'},400);
@@ -31,6 +32,7 @@ export default {async fetch(req,env){
   statements.push(env.DB.prepare('INSERT OR IGNORE INTO applied(id) VALUES (?)').bind(o.opId));
  }
  statements.push(env.DB.prepare('SELECT id,kind,data,deleted,revision FROM entities WHERE revision>? ORDER BY revision LIMIT 200').bind(cursor));
- const results=await env.DB.batch(statements);const rows=results.at(-1).results;
+ let results;try{results=await env.DB.batch(statements);}catch(e){console.error('D1 sync failed',e);return json({error:'No se pudo consultar la base de datos'},503);}
+ const rows=results.at(-1).results;
  return json({ack:body.ops.map(o=>o.opId),cursor:rows.at(-1)?.revision??cursor,more:rows.length===200,entities:rows.map(r=>({id:r.id,kind:r.kind,deleted:!!r.deleted,...JSON.parse(r.data)}))});
 }};
