@@ -1,0 +1,34 @@
+const json = (data,status=200) => Response.json(data,{status,headers:{'Cache-Control':'no-store'}});
+const validId = s => typeof s==='string' && /^[a-zA-Z0-9_-]{1,80}$/.test(s);
+export function validOp(o){
+ if(!o || !validId(o.opId)||!validId(o.id)||!['task','list'].includes(o.kind)||!['patch','delete'].includes(o.action)) return false;
+ if(o.action==='delete') return true;
+ const p=o.patch; if(!p||typeof p!=='object'||Array.isArray(p))return false;
+ const checks=o.kind==='list'?{title:v=>typeof v==='string'&&v.length<=200}:{title:v=>typeof v==='string'&&v.length<=500,notes:v=>typeof v==='string'&&v.length<=10000,done:v=>typeof v==='boolean',important:v=>typeof v==='boolean',listId:v=>v===null||validId(v),due:v=>v===null||typeof v==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(v),day:v=>v===null||typeof v==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(v),created:v=>typeof v==='string'&&v.length<=40};
+ return Object.keys(p).every(k=>Object.hasOwn(checks,k)&&checks[k](p[k]));
+}
+async function authorized(req,env){
+ if(!env.SYNC_TOKEN||env.SYNC_TOKEN.length<32)return false;
+ const given=req.headers.get('Authorization')||'';
+ const enc=new TextEncoder();const [a,b]=await Promise.all([crypto.subtle.digest('SHA-256',enc.encode(given)),crypto.subtle.digest('SHA-256',enc.encode('Bearer '+env.SYNC_TOKEN))]);
+ const aa=new Uint8Array(a),bb=new Uint8Array(b);let d=0;for(let i=0;i<aa.length;i++)d|=aa[i]^bb[i];return d===0;
+}
+export default {async fetch(req,env){
+ const u=new URL(req.url);if(!u.pathname.startsWith('/api/'))return env.ASSETS.fetch(req);
+ if(u.pathname!=='/api/sync'||req.method!=='POST')return json({error:'No encontrado'},404);
+ if(!await authorized(req,env))return json({error:'Clave de sincronización inválida o no configurada'},401);
+ let body;try{body=await req.json()}catch{return json({error:'JSON inválido'},400)}
+ if(!Array.isArray(body?.ops)||body.ops.length>20||!body.ops.every(validOp))return json({error:'Operaciones inválidas'},400);
+ const statements=[];
+ for(const o of body.ops){
+  if(o.action==='patch'){
+   statements.push(env.DB.prepare("INSERT INTO entities(id,kind,data,deleted) SELECT ?1,?2,json(?3),0 WHERE NOT EXISTS(SELECT 1 FROM applied WHERE id=?4) ON CONFLICT(id) DO UPDATE SET data=json_patch(entities.data,excluded.data) WHERE entities.deleted=0 AND entities.kind=excluded.kind").bind(o.id,o.kind,JSON.stringify(o.patch),o.opId));
+  }else{
+   statements.push(env.DB.prepare("INSERT INTO entities(id,kind,data,deleted) SELECT ?1,?2,'{}',1 WHERE NOT EXISTS(SELECT 1 FROM applied WHERE id=?3) ON CONFLICT(id) DO UPDATE SET deleted=1 WHERE entities.kind=excluded.kind").bind(o.id,o.kind,o.opId));
+  }
+  statements.push(env.DB.prepare('INSERT OR IGNORE INTO applied(id) VALUES (?)').bind(o.opId));
+ }
+ statements.push(env.DB.prepare('SELECT id,kind,data,deleted FROM entities'));
+ const results=await env.DB.batch(statements);const rows=results.at(-1).results;
+ return json({ack:body.ops.map(o=>o.opId),entities:rows.map(r=>({id:r.id,kind:r.kind,deleted:!!r.deleted,...JSON.parse(r.data)}))});
+}};
