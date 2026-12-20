@@ -7,7 +7,12 @@ async function open(){const r=indexedDB.open('todo-personal',1);r.onupgradeneede
 function save(){const snapshot=structuredClone(state);saveChain=saveChain.catch(()=>{}).then(()=>new Promise((ok,bad)=>{const tx=db.transaction('state','readwrite');tx.objectStore('state').put(snapshot,'main');tx.oncomplete=ok;tx.onabort=tx.onerror=()=>bad(tx.error);}));return saveChain;}
 function element(tag,txt,cls){const e=document.createElement(tag);if(txt!==undefined)e.textContent=txt;if(cls)e.className=cls;return e;}
 function button(txt,fn,cls,aria){const e=element('button',txt,cls);e.type='button';if(aria)e.setAttribute('aria-label',aria);e.onclick=fn;return e;}
-function status(s){last=s;$('status').textContent=s;$('config-status').textContent=s;}
+let noticeTimer;
+function status(s){
+ clearTimeout(noticeTimer);
+ $('sync-notice').hidden=true;
+ $('config-status').classList.remove('success');
+ last=s;$('status').textContent=s;$('config-status').textContent=s;}
 function model(){return apply(state.entities,state.ops).filter(e=>!e.deleted);}
 function mutate(kind,id,patch,action='patch'){state.ops.push({opId:uuid(),id,kind,action,patch});save().catch(()=>status('Error al guardar'));render();sync();}
 function render(){const all=model(),lists=all.filter(e=>e.kind==='list');if(!['day','important','planned','all'].includes(view)&&!lists.some(l=>l.id===view))view='all';const nav=$('nav');nav.replaceChildren();const views=[['day','☀  Mi día'],['important','☆  Importante'],['planned','▣  Planeado'],['all','☑  Tareas']];function addNav(id,label){const n=button(label,()=>{view=id;selected=null;render();$('sidebar').classList.remove('open');},view===id?'active':'');nav.append(n);}views.forEach(v=>addNav(...v));nav.append(element('hr'));lists.forEach(l=>addNav(l.id,'☰  '+(l.title||'Sin nombre')));$('heading').textContent=views.find(v=>v[0]===view)?.[1].replace(/^\S+\s+/, '')||lists.find(l=>l.id===view)?.title||'Tareas';$('date').textContent=new Intl.DateTimeFormat('es-MX',{dateStyle:'full'}).format(new Date());const tasks=$('tasks');tasks.replaceChildren();const filtered=all.filter(t=>visible(t,view)).sort((a,b)=>(b.created||'').localeCompare(a.created||''));function row(t){const r=element('div',undefined,'task'+(t.done?' done':''));r.append(button(t.done?'✓':'○',()=>mutate('task',t.id,{done:!t.done}),'check',t.done?'Marcar pendiente':'Completar tarea'));const b=button(t.title||'Sin título',()=>{selected=t.id;renderDetail(true);},'body');const metadata=[t.due?'Vence: '+t.due:'',lists.find(l=>l.id===t.listId)?.title].filter(Boolean);if(metadata.length)b.append(element('small',metadata.join(' · ')));r.append(b,button(t.important?'★':'☆',()=>mutate('task',t.id,{important:!t.important}),'star','Cambiar importancia'));tasks.append(r);}filtered.filter(t=>!t.done).forEach(row);const completed=filtered.filter(t=>t.done);if(completed.length){const h=element('h3','Completadas ('+completed.length+')');tasks.append(h);completed.forEach(row);}if(!filtered.length)tasks.append(element('p','No hay tareas en esta vista.'));renderDetail();}
@@ -17,10 +22,12 @@ async function linkDevice(value){
  const key=keyFromLink(value,location.origin);
  if(!ready||!key)return false;
  state.linkKey=key;
+ pendingConfirmation='link';
  await save();
  delay=30000;
  return true;
 }
+let pendingConfirmation='';
 async function linkFromAddress(){
  if(await linkDevice(location.href)){
   history.replaceState(null,'',location.pathname+location.search);
@@ -43,30 +50,44 @@ async function fetchSync(ops){
   throw error;
  }finally{clearTimeout(timeout);}
 }
+function confirmSync(){
+ if(!pendingConfirmation)return;
+ const message=pendingConfirmation==='link'?'✓ Dispositivo vinculado y tareas sincronizadas':'✓ Tareas sincronizadas correctamente';
+ pendingConfirmation='';
+ const notice=$('config').open?$('config-status'):$('sync-notice');
+ notice.classList.add('success');
+ notice.hidden=false;
+ notice.textContent=message;
+ if(notice.id==='sync-notice')noticeTimer=setTimeout(()=>{notice.hidden=true;},5000);
+}
 async function sync(){
  if(!ready||busy)return;
  clearTimeout(timer);
  if(!navigator.onLine){status('Sin conexión · modo local');return;}
  if(!validKey(state.linkKey)){status('Local · sin vincular');return;}
+ const activeKey=state.linkKey;
  busy=true;let changed=false,more=false;status('Sincronizando…');
  try{do{
   const ops=state.ops.slice(0,20);
   await saveChain;
   const data=await fetchSync(ops);
+  if(activeKey!==state.linkKey)return;
   if(!Number.isSafeInteger(data.cursor)||data.cursor<(state.cursor??0)||!Array.isArray(data.entities)||!Array.isArray(data.ack))throw new Error('Respuesta de sincronización inválida');
   const ack=new Set(data.ack);state.ops=state.ops.filter(o=>!ack.has(o.opId));
   state.entities=mergeDelta(state.entities,data.entities);state.cursor=data.cursor;
   more=!!data.more;changed=changed||ops.length>0||data.entities.length>0;
   await save();if(changed)render();
  }while(state.ops.length||more);
+ if(activeKey!==state.linkKey)return;
  status('Sincronizado');
+ confirmSync();
  delay=nextDelay(delay,changed);
  }catch(e){delay=nextDelay(delay,false);status(navigator.onLine?e.message:'Sin conexión · modo local');}
- finally{busy=false;schedule();}
+ finally{busy=false;if(activeKey!==state.linkKey)sync();else schedule();}
 }
 $('new-task').onsubmit=e=>{e.preventDefault();if(!ready)return;const i=$('task-title'),title=i.value.trim();if(!title)return;mutate('task',uuid(),{title,done:false,important:view==='important',day:view==='day'?today():null,listId:['day','important','planned','all'].includes(view)?null:view,due:view==='planned'?today():null,created:new Date().toISOString(),notes:''});i.value='';i.focus();};
 $('new-list').onsubmit=e=>{e.preventDefault();if(!ready)return;const i=$('list-title'),title=i.value.trim();if(!title)return;const id=uuid();view=id;selected=null;mutate('list',id,{title});i.value='';$('sidebar').classList.remove('open');};
-$('menu').onclick=()=>$('sidebar').classList.toggle('open');$('settings').onclick=()=>{$('config-status').textContent=last;$('config').showModal();};$('sync-now').onclick=()=>{delay=30000;sync();};$('close-config').onclick=()=>$('config').close();
+$('menu').onclick=()=>$('sidebar').classList.toggle('open');$('settings').onclick=()=>{$('config-status').classList.remove('success');$('config-status').textContent=last;$('config').showModal();};$('sync-now').onclick=()=>{if(!pendingConfirmation&&validKey(state.linkKey))pendingConfirmation='manual';delay=30000;sync();};$('close-config').onclick=()=>$('config').close();
 $('link-form').onsubmit=async event=>{
  event.preventDefault();
  try{

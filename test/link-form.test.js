@@ -25,3 +25,30 @@ test('link form prevents navigation, saves the key and starts sync without creat
  assert.deepEqual(calls.slice(3),['prevent','Enlace privado no válido']);
  assert.equal(state.ops.length,0);
 });
+
+test('only completed sync confirms linking, once, after the last page',async()=>{
+ const source=await readFile(new URL('../public/app.js',import.meta.url),'utf8');
+ const messages=[],fields={config:{open:true},'config-status':{classList:{add(){}},set textContent(value){messages.push(value)}}};
+ let fail=true,pages=0;
+ const context={pendingConfirmation:'link',ready:true,busy:false,delay:30000,timer:null,clearTimeout,
+ state:{linkKey:'a'.repeat(64),ops:[],entities:[],cursor:0},navigator:{onLine:true},validKey:()=>true,
+ $:id=>fields[id],saveChain:Promise.resolve(),save:async()=>{},schedule(){},status(){},render(){},
+ nextDelay:()=>30000,mergeDelta:()=>[],fetchSync:async()=>{
+ if(fail)throw Error('401');
+ pages++;
+ if(pages===2)assert.equal(messages.length,0);
+ return {cursor:pages,entities:[],ack:[],more:pages===1};
+ }};
+ vm.runInNewContext(source.slice(source.indexOf('function confirmSync'),source.indexOf("$('new-task').onsubmit")),context);
+ await context.sync();
+ assert.equal(messages.length,0);
+ fail=false;
+ await context.sync();
+ assert.equal(pages,2);
+ assert.match(messages[0],/Dispositivo vinculado/);
+ await context.sync();
+ assert.equal(messages.length,1);
+ context.pendingConfirmation='manual';
+ await context.sync();
+ assert.match(messages[1],/Tareas sincronizadas correctamente/);
+});
