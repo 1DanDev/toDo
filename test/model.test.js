@@ -7,14 +7,3 @@ test('server rejects invalid operation fields',()=>{const o={opId:'b',id:'a',kin
 test('incremental sync preserves unchanged records and replaces changed records',()=>{assert.deepEqual(mergeDelta([{id:'a',title:'A'},{id:'b',title:'B',due:'2026-12-08'}],[{id:'b',title:'B'}]),[{id:'a',title:'A'},{id:'b',title:'B'}]);});
 test('incremental sync retains deletion markers',()=>{assert.deepEqual(mergeDelta([{id:'a',title:'A'}],[{id:'a',deleted:true}]),[{id:'a',deleted:true}]);});
 test('idle polling backs off up to five minutes and resets after changes',()=>{assert.equal(nextDelay(30000,false),60000);assert.equal(nextDelay(240000,false),300000);assert.equal(nextDelay(300000,true),30000);});
-
-
-test('requests without verified Access assertion cannot reach D1',async()=>{
- const {default:worker}=await import('../src/worker.js');
- let calls=0;const env={ACCESS_ISSUER:'https://example.test',ACCESS_AUD:'test-aud',DB:{async batch(){calls++;}}};
- const req=headers=>new Request('https://example.test/api/sync',{method:'POST',headers:{'Content-Type':'application/json',...headers},body:JSON.stringify({ops:[],cursor:0})});
- assert.equal((await worker.fetch(req({}),env)).status,401);
- assert.equal((await worker.fetch(req({'Authorization':'Bearer old-key'}),env)).status,401);
- assert.equal((await worker.fetch(req({}),{})).status,503);
- assert.equal(calls,0);
-});

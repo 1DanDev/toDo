@@ -1,4 +1,28 @@
-const CACHE='todo-shell-v4';const FILES=['/','/index.html','/style.css','/app.js','/model.js','/manifest.webmanifest','/icon.svg','/icon-192.png','/icon-512.png'];
-self.addEventListener('install',e=>e.waitUntil(caches.open(CACHE).then(c=>c.addAll(FILES))));
-self.addEventListener('activate',e=>e.waitUntil(caches.keys().then(ks=>Promise.all(ks.filter(k=>k.startsWith('todo-shell-')&&k!==CACHE).map(k=>caches.delete(k)))).then(()=>self.clients.claim())));
-self.addEventListener('fetch',e=>{const u=new URL(e.request.url);if(e.request.method!=='GET'||u.origin!==location.origin||u.pathname.startsWith('/api/'))return;if(e.request.mode==='navigate'){e.respondWith(fetch(e.request).catch(()=>caches.match('/')));return;}e.respondWith(caches.match(e.request).then(r=>r||fetch(e.request)));});
+const CACHE='todo-shell-v5';
+const FILES=['/','/index.html','/style.css','/app.js','/model.js','/link.js','/manifest.webmanifest','/icon.svg','/icon-192.png','/icon-512.png'];
+// A complete new shell is installed before we replace the old one. Do not cache login redirects.
+self.addEventListener('install',event=>event.waitUntil((async()=>{
+ const cache=await caches.open(CACHE);
+ try{
+  await Promise.all(FILES.map(async path=>{
+   const response=await fetch(path,{cache:'reload',redirect:'error'});
+   if(!response.ok||response.redirected)throw new Error('No se pudo guardar '+path);
+   await cache.put(path,response);
+  }));
+ }catch(error){await caches.delete(CACHE);throw error;}
+})()));
+self.addEventListener('activate',event=>event.waitUntil((async()=>{
+ await Promise.all((await caches.keys()).filter(k=>k.startsWith('todo-shell-')&&k!==CACHE).map(k=>caches.delete(k)));
+ await self.clients.claim();
+})()));
+self.addEventListener('fetch',event=>{
+ const request=event.request,url=new URL(request.url);
+ if(request.method!=='GET'||url.origin!==self.location.origin||url.pathname.startsWith('/api/'))return;
+ if(request.mode==='navigate'&&['/','/index.html'].includes(url.pathname)){
+  event.respondWith(caches.open(CACHE).then(async cache=>(await cache.match('/index.html'))||fetch(request)));
+  return;
+ }
+ if(FILES.includes(url.pathname)){
+  event.respondWith(caches.open(CACHE).then(async cache=>(await cache.match(url.pathname))||fetch(request)));
+ }
+});

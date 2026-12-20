@@ -1,6 +1,6 @@
-# toDo personal · 0.2.0
+# toDo personal · 0.3.0
 
-PWA personal con HTML/CSS/JS, IndexedDB, service worker, Workers y D1. Un espacio compartido entre los dispositivos autorizados por Cloudflare Access. No hay cuentas internas ni contraseña de sincronización.
+PWA personal con HTML/CSS/JS, IndexedDB, service worker, Cloudflare Workers y D1. La interfaz abre desde la caché y las tareas se cargan desde IndexedDB. La sincronización es independiente de la interfaz, sin pantalla de inicio de sesión ni contraseña por dispositivo.
 
 ## Desarrollo y despliegue
 Node.js 22 o superior recomendado.
@@ -10,15 +10,28 @@ npm test
 npx wrangler login
 npm run deploy
 ```
-Workers Builds: rama main, raíz /, build `npm test`, deploy `npm run deploy`. Desactivar Preview builds. Las migraciones se aplican automáticamente. No se requiere SYNC_TOKEN. Retirar el secreto anterior de compilación y ejecución tras validar el nuevo despliegue.
+Workers Builds: rama main, raíz /, build `npm test`, deploy `npm run deploy`. Las migraciones se aplican automáticamente. Mantener Preview builds desactivado.
 
-Cloudflare Access: proteger **All traffic** del Worker, con política Allow limitada a los miembros de la cuenta (solo el propietario si es una cuenta individual). ACCESS_ISSUER y ACCESS_AUD en wrangler.jsonc identifican la aplicación, no son secretos. La API valida JWT firmado, emisor, audiencia y caducidad mediante jose y las claves públicas del equipo. Una política por correo específico es recomendable si la cuenta tiene otros miembros. No desactivar Access. No almacenar datos sensibles sin revisar protección local, sesiones y permisos. IndexedDB conserva las tareas en el perfil local incluso sin sesión activa; no hay cifrado local ni separación por usuario.
+### Configuración de producción (una sola vez)
+1. Genera una clave aleatoria en tu propio equipo:
+   ```sh
+   node -e "console.log(require('node:crypto').randomBytes(32).toString('hex'))"
+   ```
+2. En Workers & Pages > todo-personal > Settings > Variables and Secrets, crea un **Secret** llamado `TODO_LINK_KEY` con el valor de 64 caracteres hexadecimales generado. Despliega. Alternativamente, usa `npx wrangler secret put TODO_LINK_KEY` desde tu proyecto. No pongas el valor en el repositorio.
+3. Confirma que la versión 0.3.0 y el secreto están desplegados. Solo entonces deshabilita Cloudflare Access para **este Worker** (pestaña Access, o Settings > Domains & Routes según la configuración). No deshabilites Access para otras aplicaciones.
+4. Abre una vez el enlace privado en cada dispositivo: `https://todo-personal.4dandev.workers.dev/#access=TU_CLAVE_GENERADA`. Reemplaza el marcador por la clave real. Se guardará en el almacenamiento local, se quitará de la barra de direcciones y se usará automáticamente al sincronizar. Si el secreto falta o no es válido, la API devuelve un error sin consultar D1. La interfaz pública sin enlace funciona exclusivamente en modo local.
 
-## Uso
-Abre la URL HTTPS e inicia sesión con Cloudflare Access cuando sea necesario. La sincronización inicia automáticamente y no pide una clave adicional. En configuración puedes sincronizar ahora, renovar sesión o exportar JSON. Para instalar, usa el menú del navegador; en iOS, Safari > Compartir > Agregar a inicio. Si vienes de v0.1.x, cierra todas las pestañas de toDo y vuelve a abrir en línea para actualizar el service worker; no borres los datos del sitio (podrías perder cambios pendientes).
+El enlace es una credencial: cualquiera que lo posea puede leer y cambiar todas las tareas del espacio compartido. Guárdalo en tu gestor de contraseñas y no lo compartas. Puedes generar otro secreto y volver a vincular los dispositivos para revocar el anterior. Los datos y la credencial local no están cifrados; no uses dispositivos públicos ni compartidos. No registrar enlaces ni enviar credenciales por chat.
+
+## Uso e instalación
+Abre el enlace privado una vez desde cada dispositivo conectado. Después usa la URL normal o la PWA instalada. Para instalar, usa el menú del navegador; en iOS, Safari > Compartir > Agregar a inicio. Si una PWA instalada tiene almacenamiento separado, entra a Configuración > Vincular con enlace y pega el enlace completo una vez.
+
+Si ya utilizas una versión anterior, cierra todas las pestañas y ventanas de toDo, vuelve a abrir en línea y deja que se actualice el service worker. Puede ser necesario cerrar y abrir otra vez para activar la nueva caché. No borres los datos del sitio (podrías perder cambios pendientes).
+
+Tras la primera carga y la instalación completa de la caché, las reaperturas usan recursos locales. Las tareas se pueden agregar o modificar sin Internet; la conexión se intenta en segundo plano, con un límite de ocho segundos por solicitud. Al recuperar Internet se reintenta automáticamente. El primer acceso o una caché eliminada requieren Internet.
 
 ## Sincronización
 Cola local con UUID, lotes de 20, cambios parciales, cursor de revisiones y páginas de 200. Consultas adaptativas de 30 segundos a 5 minutos mientras visible; sincronización al editar, abrir y recuperar Internet. Cambios concurrentes del mismo campo: prevalece el último recibido. Las eliminaciones no se revierten por ediciones tardías. Una pestaña activa por dispositivo recomendada. No se garantiza sincronización con la aplicación cerrada. La importación JSON, compactación y separación de usuarios son futuras mejoras.
 
 ## Pruebas
-`npm test` incluye modelo, validación de operaciones, rechazo de solicitudes no autenticadas y JWT con claves de prueba. Falta comprobar despliegue real, inicio de sesión, D1, instalación y sincronización entre dispositivos.
+`npm test` incluye modelo, validación de operaciones, autorización por enlace, rechazo de solicitudes no autenticadas sin consultar D1, y comportamiento cache-first del service worker. Falta comprobar el despliegue real, instalación, actualización desde 0.2.0 y sincronización entre dispositivos.

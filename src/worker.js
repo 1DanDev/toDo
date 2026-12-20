@@ -1,4 +1,5 @@
 import {authorized} from './access.js';
+import {validKey} from '../public/link.js';
 const json = (data,status=200) => Response.json(data,{status,headers:{'Cache-Control':'no-store'}});
 const validId = s => typeof s==='string' && /^[a-zA-Z0-9_-]{1,80}$/.test(s);
 export function validOp(o){
@@ -11,8 +12,8 @@ export function validOp(o){
 export default {async fetch(req,env){
  const u=new URL(req.url);if(!u.pathname.startsWith('/api/'))return env.ASSETS.fetch(req);
  if(u.pathname!=='/api/sync'||req.method!=='POST')return json({error:'No encontrado'},404);
- if(!env.ACCESS_ISSUER||!env.ACCESS_AUD)return json({error:'Access no configurado'},503);
- if(!await authorized(req,env))return json({error:'Sesión de Cloudflare requerida'},401);
+ if(!validKey(env.TODO_LINK_KEY))return json({error:'Sincronización no configurada'},503);
+ if(!authorized(req,env))return json({error:'Enlace privado no válido'},401);
  const origin=req.headers.get('Origin');
  if(origin&&origin!==u.origin)return json({error:'Origen no permitido'},403);
  if(!(req.headers.get('Content-Type')||'').toLowerCase().startsWith('application/json'))return json({error:'Se requiere JSON'},415);

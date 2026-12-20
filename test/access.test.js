@@ -1,20 +1,47 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {generateKeyPair,SignJWT,exportJWK,createLocalJWKSet} from 'jose';
-import {verifyAccessToken} from '../src/access.js';
-test('Access verifies signature, issuer, audience and expiration',async()=>{
- const {privateKey,publicKey}=await generateKeyPair('RS256',{extractable:true});
- const jwk=await exportJWK(publicKey);jwk.kid='test';jwk.alg='RS256';
- const keys=createLocalJWKSet({keys:[jwk]});
- const issuer='https://team.example.test',audience='app-aud';
- const make=(aud=audience,iss=issuer,exp='5m',type='app')=>new SignJWT({type,email:'user@example.test'}).setProtectedHeader({alg:'RS256',kid:'test'}).setIssuer(iss).setAudience(aud).setSubject('test-user').setIssuedAt().setExpirationTime(exp).sign(privateKey);
- assert.equal(await verifyAccessToken(await make(),issuer,audience,keys),true);
- assert.equal(await verifyAccessToken(await make('other'),issuer,audience,keys),false);
- assert.equal(await verifyAccessToken(await make(audience,'https://other.test'),issuer,audience,keys),false);
- assert.equal(await verifyAccessToken(await make(audience,issuer,'-1h'),issuer,audience,keys),false);
- assert.equal(await verifyAccessToken(await make(audience,issuer,'5m','org'),issuer,audience,keys),false);
- assert.equal(await verifyAccessToken('fake.jwt.token',issuer,audience,keys),false);
- const wrong=await generateKeyPair('RS256');
- const forged=await new SignJWT({type:'app',email:'user@example.test'}).setProtectedHeader({alg:'RS256',kid:'test'}).setIssuer(issuer).setAudience(audience).setSubject('test-user').setIssuedAt().setExpirationTime('5m').sign(wrong.privateKey);
- assert.equal(await verifyAccessToken(forged,issuer,audience,keys),false);
+import {authorized} from '../src/access.js';
+import {keyFromLink,validKey} from '../public/link.js';
+import worker from '../src/worker.js';
+
+const key='a'.repeat(64), origin='https://todo.example.test';
+const request=(headers={})=>new Request(origin+'/api/sync',{method:'POST',headers:{'Content-Type':'application/json',...headers},body:JSON.stringify({ops:[],cursor:0})});
+
+test('private link accepts only an exact same-origin URL with a 256-bit key in its fragment',()=>{
+ assert.equal(keyFromLink(origin+'/#access='+key,origin),key);
+ assert.equal(keyFromLink(origin+'/?access='+key,origin),null);
+ assert.equal(keyFromLink('https://other.test/#access='+key,origin),null);
+ assert.equal(keyFromLink(origin+'/api/sync#access='+key,origin),null);
+ assert.equal(keyFromLink(origin+'/#access=password',origin),null);
+ assert.equal(validKey('weak'),false);
+});
+test('configured key is required and the authorization header must match it exactly',()=>{
+ const env={TODO_LINK_KEY:key};
+ assert.equal(authorized(request({Authorization:'Bearer '+key}),env),true);
+ assert.equal(authorized(request(),env),false);
+ assert.equal(authorized(request({Authorization:'Bearer '+'b'.repeat(64)}),env),false);
+ assert.equal(authorized(request({Authorization:'Bearer '+key}),{}),false);
+ assert.equal(authorized(request({Authorization:'Bearer weak'}),{TODO_LINK_KEY:'weak'}),false);
+});
+test('missing or invalid private link cannot reach D1',async()=>{
+ let calls=0;
+ const DB={async batch(){calls++;},prepare(){calls++;throw Error('unauthorized');}};
+ const env={TODO_LINK_KEY:key,DB};
+ assert.equal((await worker.fetch(request(),env)).status,401);
+ assert.equal((await worker.fetch(request({Authorization:'Bearer '+'b'.repeat(64)}),env)).status,401);
+ assert.equal((await worker.fetch(request({Authorization:'Bearer '+key}),{DB})).status,503);
+ assert.equal((await worker.fetch(request({Authorization:'Bearer weak'}),{DB,TODO_LINK_KEY:'weak'})).status,503);
+ assert.equal(calls,0);
+});
+test('a linked device can sync; cross-origin requests cannot',async()=>{
+ let calls=0;
+ const env={TODO_LINK_KEY:key,DB:{prepare(){return {bind(){return {}}}},async batch(){calls++;return [{results:[]}];}}};
+ const headers={Authorization:'Bearer '+key};
+ assert.equal((await worker.fetch(request({...headers,Origin:'https://other.test'}),env)).status,403);
+ assert.equal(calls,0);
+ const response=await worker.fetch(request(headers),env);
+ assert.equal(response.status,200);
+ assert.equal(response.headers.get('Cache-Control'),'no-store');
+ assert.deepEqual(await response.json(),{ack:[],cursor:0,more:false,entities:[]});
+ assert.equal(calls,1);
 });
