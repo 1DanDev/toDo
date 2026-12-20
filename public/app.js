@@ -66,12 +66,14 @@ async function sync(){
 }
 $('new-task').onsubmit=e=>{e.preventDefault();if(!ready)return;const i=$('task-title'),title=i.value.trim();if(!title)return;mutate('task',uuid(),{title,done:false,important:view==='important',day:view==='day'?today():null,listId:['day','important','planned','all'].includes(view)?null:view,due:view==='planned'?today():null,created:new Date().toISOString(),notes:''});i.value='';i.focus();};
 $('new-list').onsubmit=e=>{e.preventDefault();if(!ready)return;const i=$('list-title'),title=i.value.trim();if(!title)return;const id=uuid();view=id;selected=null;mutate('list',id,{title});i.value='';$('sidebar').classList.remove('open');};
-$('menu').onclick=()=>$('sidebar').classList.toggle('open');$('settings').onclick=()=>{$('config-status').textContent=last;$('config').showModal();};$('sync-now').onclick=()=>{delay=30000;sync();};$('renew-session').onclick=()=>{const panel=$('link-panel');panel.hidden=!panel.hidden;if(!panel.hidden)$('link-value').focus();};
-$('link-save').onclick=async()=>{try{
+$('menu').onclick=()=>$('sidebar').classList.toggle('open');$('settings').onclick=()=>{$('config-status').textContent=last;$('config').showModal();};$('sync-now').onclick=()=>{delay=30000;sync();};$('close-config').onclick=()=>$('config').close();
+$('link-form').onsubmit=async event=>{
+ event.preventDefault();
+ try{
  if(!await linkDevice($('link-value').value.trim())){status('Enlace privado no válido');return;}
- $('link-value').value='';$('link-panel').hidden=true;sync();
+ $('link-value').value='';sync();
  }catch{status('No se pudo vincular el dispositivo');}};
-$('config').addEventListener('close',()=>{$('link-value').value='';$('link-panel').hidden=true;});$('export').onclick=()=>{const blob=new Blob([JSON.stringify({version:1,exported:new Date().toISOString(),entities:model()},null,2)],{type:'application/json'});const url=URL.createObjectURL(blob),a=element('a');a.href=url;a.download='todo-respaldo.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);};
+$('config').addEventListener('close',()=>{$('link-value').value='';});$('export').onclick=()=>{const blob=new Blob([JSON.stringify({version:1,exported:new Date().toISOString(),entities:model()},null,2)],{type:'application/json'});const url=URL.createObjectURL(blob),a=element('a');a.href=url;a.download='todo-respaldo.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);};
 window.addEventListener('online',()=>{delay=30000;sync();});window.addEventListener('offline',()=>{clearTimeout(timer);status('Sin conexión · modo local');});document.addEventListener('visibilitychange',()=>{if(!document.hidden){delay=30000;sync();}else clearTimeout(timer);});
 window.addEventListener('hashchange',async()=>{try{if(await linkFromAddress())sync();}catch{status('No se pudo vincular el dispositivo');}});
 try{

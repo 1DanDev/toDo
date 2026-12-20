@@ -1,5 +1,5 @@
-const CACHE='todo-shell-v5';
-const FILES=['/','/index.html','/style.css','/app.js','/model.js','/link.js','/manifest.webmanifest','/icon.svg','/icon-192.png','/icon-512.png'];
+const CACHE='todo-shell-v6';
+const FILES=['/','/style.css','/app.js','/model.js','/link.js','/manifest.webmanifest','/icon.svg','/icon-192.png','/icon-512.png'];
 // A complete new shell is installed before we replace the old one. Do not cache login redirects.
 self.addEventListener('install',event=>event.waitUntil((async()=>{
  const cache=await caches.open(CACHE);
@@ -19,7 +19,7 @@ self.addEventListener('fetch',event=>{
  const request=event.request,url=new URL(request.url);
  if(request.method!=='GET'||url.origin!==self.location.origin||url.pathname.startsWith('/api/'))return;
  if(request.mode==='navigate'&&['/','/index.html'].includes(url.pathname)){
-  event.respondWith(caches.open(CACHE).then(async cache=>(await cache.match('/index.html'))||fetch(request)));
+  event.respondWith(caches.open(CACHE).then(async cache=>(await cache.match('/'))||fetch(request)));
   return;
  }
  if(FILES.includes(url.pathname)){

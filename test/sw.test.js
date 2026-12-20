@@ -20,15 +20,16 @@ function harness(cached){
 }
 test('cached app opens without any network request',async()=>{
  const expected=new Response('app shell');
- const h=harness(new Map([['/index.html',expected]]));
+ const h=harness(new Map([['/',expected]]));
  assert.equal(await h.request('/'),expected);
  assert.equal(await h.request('/?start=1'),expected);
+ assert.equal(await h.request('/index.html'),expected);
  assert.deepEqual(h.calls,[]);
 });
 test('cached app assets do not wait for the network',async()=>{
  const expected=new Response('app script');
  const h=harness(new Map([['/app.js',expected]]));
- assert.equal(await h.request('/app.js','same-origin'),expected);
+ assert.equal(await h.request('/app.js?v=031','same-origin'),expected);
  assert.deepEqual(h.calls,[]);
 });
 test('API requests are never handled or cached by the service worker',()=>{
