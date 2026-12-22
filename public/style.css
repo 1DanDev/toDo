@@ -50,3 +50,24 @@
 @media(max-width:480px){header{padding:0 6px;gap:5px}#pomo-modes button{font-size:13px;padding:8px 5px}header #status{font-size:11px}}
 
 #pomo-result{margin-top:16px;color:var(--blue);border-radius:8px;background:var(--paper);border:1px solid var(--line)}
+.goal-heading,.streaks,#goal-week{display:flex;justify-content:space-between;align-items:center;gap:6px}
+.goal-heading h2{margin:0}
+#goal-edit,#goal-value{color:var(--blue);font-weight:600}
+#goal-value{display:block;margin-top:10px}
+#goal-progress{display:block;width:100%;height:12px;accent-color:var(--blue);margin:10px 0}
+#goal-status,.streaks,#goal-week{font-size:14px;color:var(--muted)}
+#goal-status{margin:8px 0 16px}
+#goal-status.met{color:#14764b;font-weight:600}
+.streaks{border-top:1px solid var(--line);padding:16px 0}
+.streaks strong{display:block;color:var(--blue);font-size:22px;margin-top:4px}
+#goal-week{border-bottom:1px solid var(--line);padding-bottom:20px;margin-bottom:20px;text-align:center}
+#goal-week span{display:grid;gap:5px;justify-items:center}
+#goal-week b{border-radius:50%;width:26px;height:26px;display:grid;place-items:center;background:var(--line)}
+#goal-week .earned{background:#15724e;color:white}
+#goal-week span:last-child b{outline:2px solid var(--blue);outline-offset:2px}
+#goal-form{padding:0 0 14px}
+#goal-form label{display:flex;justify-content:space-between;align-items:center;margin:10px 0;gap:8px;font-size:14px}
+#goal-form input[type=number],#goal-form select{width:55%;padding:9px;font:inherit;border:1px solid var(--line);border-radius:6px;background:var(--paper);color:inherit}
+#goal-form .goal-default{justify-content:start}
+#goal-form button[type=submit]{background:#2859a3;color:white;border-radius:7px}
+@media(prefers-color-scheme:dark){#goal-status.met{color:#71ddb3}}

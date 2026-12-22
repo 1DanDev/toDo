@@ -18,7 +18,21 @@
    </form>
   </details>
  </div>
- <div class="pomo-card"><h2>Concentración de hoy</h2><strong id="pomo-total"></strong><div id="pomo-history"></div></div>
+ <div class="pomo-card">
+  <div class="goal-heading"><h2>Meta de hoy</h2><button id="goal-edit" aria-expanded="false" aria-controls="goal-form">Editar</button></div>
+  <strong id="goal-value"></strong>
+  <progress id="goal-progress" aria-label="Progreso de hoy" max="100" value="0"></progress>
+  <p id="goal-status" role="status"></p>
+  <form id="goal-form" hidden>
+   <label>Objetivo<input id="goal-target" required type="number" min="1" max="1440" step="1"></label>
+   <label>Unidad<select id="goal-mode"><option value="pomodoros">Pomodoros</option><option value="minutes">Minutos</option></select></label>
+   <label class="goal-default"><input type="checkbox" id="goal-default"> Usar también en los próximos días</label>
+   <button type="button" id="goal-cancel">Cancelar</button><button type="submit">Guardar meta</button>
+  </form>
+  <div class="streaks"><div>Racha actual<strong id="goal-streak"></strong></div><div>Mejor racha<strong id="goal-best"></strong></div></div>
+  <div id="goal-week" aria-label="Últimos siete días"></div>
+  <h2>Concentración de hoy</h2><strong id="pomo-total"></strong><div id="pomo-history"></div>
+ </div>
 </section>
 <form id="new-task"><button aria-label="Añadir tarea">＋</button><input id="task-title" placeholder="Agregar una tarea" required maxlength="500" autocomplete="off" aria-label="Título de tarea"><button type="button" id="expand-task" aria-haspopup="dialog">Detalles</button></form><div id="tasks"></div></main><aside id="detail" hidden></aside></div><dialog id="editor" aria-labelledby="draft-heading">
  <form id="create-form">
@@ -45,4 +59,4 @@
   </fieldset>
  </form>
 </dialog>
-<dialog id="config"><h2>Sincronización</h2><p>Tus tareas se guardan en este dispositivo. Se sincronizan automáticamente cuando hay conexión.</p><p id="config-status" role="status"></p><button id="close-config" type="button">Cerrar</button><button id="sync-now" type="button">Sincronizar ahora</button><form id="link-form"><label>Enlace privado de toDo<input id="link-value" type="password" placeholder="Pega aquí el enlace completo" inputmode="url" autocomplete="off" autocapitalize="off" spellcheck="false"></label><button id="link-save" type="submit">Vincular dispositivo</button></form><button id="export" type="button">Exportar JSON</button></dialog><div id="sync-notice" role="status" hidden></div><script type="module" src="/app.js?v=043"></script></body></html>
+<dialog id="config"><h2>Sincronización</h2><p>Tus tareas se guardan en este dispositivo. Se sincronizan automáticamente cuando hay conexión.</p><p id="config-status" role="status"></p><button id="close-config" type="button">Cerrar</button><button id="sync-now" type="button">Sincronizar ahora</button><form id="link-form"><label>Enlace privado de toDo<input id="link-value" type="password" placeholder="Pega aquí el enlace completo" inputmode="url" autocomplete="off" autocapitalize="off" spellcheck="false"></label><button id="link-save" type="submit">Vincular dispositivo</button></form><button id="export" type="button">Exportar JSON</button></dialog><div id="sync-notice" role="status" hidden></div><script type="module" src="/app.js?v=044"></script></body></html>

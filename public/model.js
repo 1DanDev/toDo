@@ -5,7 +5,7 @@ export function apply(entities,ops){
   const prev=existing||{id:o.id,kind:o.kind,deleted:false};
   if(prev.deleted||prev.kind!==o.kind)continue;
   if(o.action==='delete'){map.set(o.id,{...prev,deleted:true});continue;}
-  if(existing&&o.kind==='session')continue;
+  if(existing&&(o.kind==='session'||(o.kind==='dailyGoal'&&o.ifAbsent===true)))continue;
   const patch={...o.patch};
   if(o.kind==='dailyGoal'&&patch.achievedAt===null)delete patch.achievedAt;
   map.set(o.id,{...prev,...patch});

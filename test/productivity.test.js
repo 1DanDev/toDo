@@ -76,3 +76,15 @@ test('validator rejects malformed productivity data',()=>{
  assert.ok(validOp(patch('session','p',{...session,durationSeconds:45,status:'interrupted'})));
  assert.ok(validOp(patch('task','t',{scheduledDate:null})));
 });
+
+test('a late fallback cannot overwrite a daily goal explicitly chosen elsewhere',async t=>{
+ const {sync}=setup(t);
+ const id='goal_'+date;
+ const fallback={...patch('dailyGoal',id,{date,mode:'pomodoros',target:4},'fallback'),ifAbsent:true};
+ await sync([fallback]);
+ await sync([patch('dailyGoal',id,{date,mode:'minutes',target:25},'choice')]);
+ const page=await sync([{...fallback,opId:'late'}]);
+ const selected=page.entities.find(e=>e.id===id);
+ assert.equal(selected.mode,'minutes');
+ assert.equal(selected.target,25);
+});

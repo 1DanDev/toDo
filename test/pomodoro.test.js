@@ -53,7 +53,7 @@ test('partial focus adds seconds but no cycle, breaks and unassigned sessions ad
 });
 test('timer controls work offline with a simulated document, without per-second writes',async t=>{
  const html=readFileSync(new URL('../public/index.html',import.meta.url),'utf8');
- const element=()=>({children:[],dataset:{},style:{setProperty(){}},setAttribute(){},
+ const element=()=>({focus(){},children:[],dataset:{},style:{setProperty(){}},setAttribute(){},
   append(...nodes){this.children.push(...nodes)},replaceChildren(...nodes){this.children=nodes},
   elements:{namedItem:()=>({})}});
  const fields=new Map([...html.matchAll(/ id="([^"]+)"/g)].map(m=>[m[1],element()]));
@@ -68,7 +68,7 @@ test('timer controls work offline with a simulated document, without per-second 
   t.after(()=>{if(old===undefined)delete globalThis[name];else globalThis[name]=old;});
  }
  const ui=timerUI({$,state,element,button:element,model,render:()=>ui.update(model()),
-  save:async()=>{writes++},sync:()=>syncs++,show:()=>ui.update(model()),uuid:()=> 'first'});
+  save:async()=>{writes++},sync:()=>syncs++,show:()=>ui.update(model()),uuid:()=>crypto.randomUUID(),queueChanges:async ops=>state.ops.push(...ops)});
  ui.select('t');
  await $('pomo-toggle').onclick();
  time+=21000;
@@ -83,4 +83,22 @@ test('timer controls work offline with a simulated document, without per-second 
  assert.equal(state.ops[0].patch.durationSeconds,21);
  assert.equal(syncs,1);
  assert.match($('pomo-message').textContent,/Tiempo guardado/);
+ $('goal-form').hidden=true;
+ $('goal-edit').onclick();
+ $('goal-target').value=1;
+ $('goal-mode').value='minutes';
+ $('goal-default').checked=true;
+ await $('goal-form').onsubmit({preventDefault(){}});
+ assert.equal($('goal-form').hidden,true);
+ assert.equal($('goal-week').children.length,7);
+ assert.equal(model().find(e=>e.kind==='settings').defaultGoalTarget,1);
+ await $('pomo-toggle').onclick();
+ time+=39000;
+ ui.tick();
+ await new Promise(resolve=>setImmediate(resolve));
+ assert.equal($('goal-streak').textContent,'1 día');
+ assert.equal($('goal-progress').value,100);
+ await $('pomo-stop').onclick();
+ assert.equal($('goal-streak').textContent,'1 día');
+ assert.ok(state.ops.every(validOp));
 });

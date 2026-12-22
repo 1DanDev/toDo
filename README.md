@@ -1,4 +1,4 @@
-# toDo personal · 0.4.3
+# toDo personal · 0.4.4
 
 PWA personal con HTML/CSS/JS, IndexedDB, service worker, Cloudflare Workers y D1. La interfaz abre desde la caché y las tareas se cargan desde IndexedDB. La sincronización es independiente de la interfaz, sin pantalla de inicio de sesión ni contraseña por dispositivo.
 
@@ -81,3 +81,14 @@ La configuración y las sesiones se sincronizan. El reloj activo y el ciclo
 pertenecen al dispositivo. Usa una sola pestaña. Si la PWA se suspende o cierra,
 el reloj se recalcula al volver sin exceder el tiempo previsto. La sesión se
 asigna a la fecha local de finalización. No hay alarma con la app cerrada.
+
+## 0.4.4 · Metas y rachas
+Pomodoro > Meta de hoy > Editar permite configurar pomodoros completos o minutos
+efectivos. El valor inicial es cuatro pomodoros. La casilla de próximos días
+también actualiza el valor predeterminado. Las sesiones anteriores sin meta
+explícita usan cuatro pomodoros para días pasados. Los cambios de meta conservan
+el día ganado. Los minutos incluyen sesiones parciales y el tiempo local activo.
+Si una sesión en curso asegura la racha antes de medianoche, se atribuye a ese
+día para evitar que la misma sesión asegure también el día siguiente.
+La fecha se basa en el calendario local del dispositivo. Las rachas se recalculan
+con el historial disponible, incluidos cambios recibidos después de estar offline.

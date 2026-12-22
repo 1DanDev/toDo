@@ -21,7 +21,7 @@ export default {async fetch(req,env){
    const patch={...o.patch};
    // An offline goal edit must not erase an already earned day.
    if(o.kind==='dailyGoal' && patch.achievedAt===null)delete patch.achievedAt;
-   statements.push(env.DB.prepare("INSERT INTO entities(id,kind,data,deleted,revision) SELECT ?1,?2,json(?3),0,(SELECT COALESCE(MAX(revision),0)+1 FROM entities) WHERE NOT EXISTS(SELECT 1 FROM applied WHERE id=?4) ON CONFLICT(id) DO UPDATE SET data=json_patch(entities.data,excluded.data), revision=excluded.revision WHERE entities.deleted=0 AND entities.kind=excluded.kind AND entities.kind!='session'").bind(o.id,o.kind,JSON.stringify(patch),o.opId));
+   statements.push(env.DB.prepare("INSERT INTO entities(id,kind,data,deleted,revision) SELECT ?1,?2,json(?3),0,(SELECT COALESCE(MAX(revision),0)+1 FROM entities) WHERE NOT EXISTS(SELECT 1 FROM applied WHERE id=?4) ON CONFLICT(id) DO UPDATE SET data=json_patch(entities.data,excluded.data), revision=excluded.revision WHERE entities.deleted=0 AND entities.kind=excluded.kind AND entities.kind!='session' AND ?5=0").bind(o.id,o.kind,JSON.stringify(patch),o.opId,o.kind==='dailyGoal'&&o.ifAbsent===true?1:0));
   }else{
    statements.push(env.DB.prepare("INSERT INTO entities(id,kind,data,deleted,revision) SELECT ?1,?2,'{}',1,(SELECT COALESCE(MAX(revision),0)+1 FROM entities) WHERE NOT EXISTS(SELECT 1 FROM applied WHERE id=?3) ON CONFLICT(id) DO UPDATE SET deleted=1, revision=excluded.revision WHERE entities.kind=excluded.kind AND entities.deleted=0").bind(o.id,o.kind,o.opId));
   }

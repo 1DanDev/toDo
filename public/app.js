@@ -196,7 +196,7 @@ window.addEventListener('online',()=>{delay=30000;sync();});window.addEventListe
 window.addEventListener('hashchange',async()=>{try{if(await linkFromAddress())sync();}catch{status('No se pudo vincular el dispositivo');}});
 try{
  await open();ready=true;
- pomodoro=timerUI({$,state,save,sync,model,render,button,element,uuid,show:showTimer,mutate});
+ pomodoro=timerUI({$,state,save,sync,model,render,button,element,uuid,show:showTimer,mutate,queueChanges});
  render();
  const refreshDay=watchDay(render);
  window.addEventListener('pageshow',refreshDay);

@@ -25,7 +25,7 @@ export function finish(active,now=Date.now()){
  const ended=new Date(Math.max(end,active.started+durationSeconds*1000));
  return {kind:'session',id,opId:'finish_'+id,action:'patch',patch:{
   type,taskId,plannedSeconds,durationSeconds,status:completed?'completed':'interrupted',
-  startedAt:new Date(active.started).toISOString(),endedAt:ended.toISOString(),date:today(ended)
+  startedAt:new Date(active.started).toISOString(),endedAt:ended.toISOString(),date:active.creditDate||today(ended)
  }};
 }
 export function record(state,now=Date.now(),interval=4){
