@@ -1,3 +1,9 @@
+import {timerUI} from './timer-ui.js';
+import {duration,totals} from './pomodoro.js';
+let pomodoro;
+function showTimer(){
+ selected=null;view='pomodoro';$('sidebar').classList.remove('open');render();
+}
 import {defaults,taskOperations,groupSteps,installEditor} from './task-editor.js';
 import {apply,today,automaticDay,watchDay,visible,mergeDelta,nextDelay} from './model.js';
 import {keyFromLink,validKey} from './link.js';
@@ -73,8 +79,14 @@ function renderSteps(panel,taskId){
  };
  section.append(form);panel.append(section);
 }
-function render(){const day=today(),all=model(),groups=groupSteps(all),lists=all.filter(e=>e.kind==='list');if(!['day','important','planned','all'].includes(view)&&!lists.some(l=>l.id===view))view='all';const nav=$('nav');nav.replaceChildren();const views=[['day','☀  Mi día'],['important','☆  Importante'],['planned','▣  Planeado'],['all','☑  Tareas']];function addNav(id,label){const n=button(label,()=>{view=id;selected=null;render();$('sidebar').classList.remove('open');},view===id?'active':'');nav.append(n);}views.forEach(v=>addNav(...v));nav.append(element('hr'));lists.forEach(l=>addNav(l.id,'☰  '+(l.title||'Sin nombre')));$('heading').textContent=views.find(v=>v[0]===view)?.[1].replace(/^\S+\s+/, '')||lists.find(l=>l.id===view)?.title||'Tareas';$('date').textContent=new Intl.DateTimeFormat('es-MX',{dateStyle:'full'}).format(new Date());const tasks=$('tasks');tasks.replaceChildren();const filtered=all.filter(t=>visible(t,view,day)).sort((a,b)=>(b.created||'').localeCompare(a.created||''));function row(t){const r=element('div',undefined,'task'+(t.done?' done':''));r.append(button(t.done?'✓':'○',()=>mutate('task',t.id,{done:!t.done}),'check',t.done?'Marcar pendiente':'Completar tarea'));const b=button(t.title||'Sin título',()=>{selected=t.id;renderDetail(true);},'body');const steps=groups.get(t.id);
-const metadata=[steps?.length?steps.filter(s=>s.done).length+'/'+steps.length+' subtareas':'',t.scheduledDate?'Programada: '+t.scheduledDate:'',t.due?'Vence: '+t.due:'',lists.find(l=>l.id===t.listId)?.title].filter(Boolean);if(metadata.length)b.append(element('small',metadata.join(' · ')));r.append(b,button(t.important?'★':'☆',()=>mutate('task',t.id,{important:!t.important}),'star','Cambiar importancia'));tasks.append(r);}filtered.filter(t=>!t.done).forEach(row);const completed=filtered.filter(t=>t.done);if(completed.length){const h=element('h3','Completadas ('+completed.length+')');tasks.append(h);completed.forEach(row);}if(!filtered.length)tasks.append(element('p','No hay tareas en esta vista.'));renderDetail();}
+function render(){const day=today(),all=model(),groups=groupSteps(all),times=totals(all),lists=all.filter(e=>e.kind==='list');if(!['day','important','planned','all','pomodoro'].includes(view)&&!lists.some(l=>l.id===view))view='all';const nav=$('nav');nav.replaceChildren();const views=[['day','☀  Mi día'],['important','☆  Importante'],['planned','▣  Planeado'],['all','☑  Tareas'],['pomodoro','◷  Pomodoro']];function addNav(id,label){const n=button(label,()=>{view=id;selected=null;render();$('sidebar').classList.remove('open');},view===id?'active':'');nav.append(n);}views.forEach(v=>addNav(...v));nav.append(element('hr'));lists.forEach(l=>addNav(l.id,'☰  '+(l.title||'Sin nombre')));$('heading').textContent=views.find(v=>v[0]===view)?.[1].replace(/^\S+\s+/, '')||lists.find(l=>l.id===view)?.title||'Tareas';$('date').textContent=new Intl.DateTimeFormat('es-MX',{dateStyle:'full'}).format(new Date());const tasks=$('tasks');tasks.replaceChildren();
+ const timing=view==='pomodoro';
+ $('pomodoro').hidden=!timing;
+ $('new-task').hidden=tasks.hidden=timing;
+ pomodoro?.update(all);
+ if(timing){renderDetail();return;}
+ const filtered=all.filter(t=>visible(t,view,day)).sort((a,b)=>(b.created||'').localeCompare(a.created||''));function row(t){const r=element('div',undefined,'task'+(t.done?' done':''));r.append(button(t.done?'✓':'○',()=>mutate('task',t.id,{done:!t.done}),'check',t.done?'Marcar pendiente':'Completar tarea'));const b=button(t.title||'Sin título',()=>{selected=t.id;renderDetail(true);},'body');const steps=groups.get(t.id);
+const metadata=['◷ '+duration(times.get(t.id)),steps?.length?steps.filter(s=>s.done).length+'/'+steps.length+' subtareas':'',t.scheduledDate?'Programada: '+t.scheduledDate:'',t.due?'Vence: '+t.due:'',lists.find(l=>l.id===t.listId)?.title].filter(Boolean);if(metadata.length)b.append(element('small',metadata.join(' · ')));r.append(b,button(t.important?'★':'☆',()=>mutate('task',t.id,{important:!t.important}),'star','Cambiar importancia'));tasks.append(r);}filtered.filter(t=>!t.done).forEach(row);const completed=filtered.filter(t=>t.done);if(completed.length){const h=element('h3','Completadas ('+completed.length+')');tasks.append(h);completed.forEach(row);}if(!filtered.length)tasks.append(element('p','No hay tareas en esta vista.'));renderDetail();}
 function updateDayControl(panel,t){
  const control=panel.querySelector('.day-control');
  if(!control)return;
@@ -88,7 +100,8 @@ function updateDayControl(panel,t){
   }));
  }
 }
-function renderDetail(force=false){const p=$('detail'),t=model().find(t=>t.id===selected&&t.kind==='task');if(!t){p.hidden=true;p.replaceChildren();p.dataset.task='';return;}p.hidden=false;if(!force&&p.dataset.task===t.id&&p.contains(document.activeElement)&&['INPUT','TEXTAREA','SELECT'].includes(document.activeElement.tagName)){updateDayControl(p,t);return;}p.dataset.task=t.id;p.replaceChildren(button('Cerrar ×',()=>{selected=null;renderDetail(true);}),element('h2','Detalles'));function field(label,key,tag='input',type='text'){const wrap=element('label',label),i=element(tag);if(tag==='input')i.type=type;i.value=t[key]??'';if(key==='title')i.maxLength=500;if(key==='notes')i.maxLength=10000;i.onchange=()=>mutate('task',t.id,{[key]:type==='date'?i.value||null:i.value});wrap.append(i);p.append(wrap);}field('Título','title');field('Fecha programada','scheduledDate','input','date');field('Fecha de vencimiento','due','input','date');field('Notas','notes','textarea');const l=element('label','Lista'),s=element('select');s.append(new Option('Sin lista',''));for(const list of model().filter(x=>x.kind==='list'))s.append(new Option(list.title,list.id));s.value=t.listId||'';s.onchange=()=>mutate('task',t.id,{listId:s.value||null});l.append(s);p.append(l,element('div',undefined,'day-control'));renderSteps(p,t.id);updateDayControl(p,t);p.append(button('Eliminar tarea',()=>{if(confirm('¿Eliminar esta tarea?')){removeTask(t.id);}},'danger'));}
+function renderDetail(force=false){const p=$('detail'),t=model().find(t=>t.id===selected&&t.kind==='task');if(!t){p.hidden=true;p.replaceChildren();p.dataset.task='';return;}p.hidden=false;if(!force&&p.dataset.task===t.id&&p.contains(document.activeElement)&&['INPUT','TEXTAREA','SELECT'].includes(document.activeElement.tagName)){updateDayControl(p,t);return;}p.dataset.task=t.id;p.replaceChildren(button('Cerrar ×',()=>{selected=null;renderDetail(true);}),element('h2','Detalles'));function field(label,key,tag='input',type='text'){const wrap=element('label',label),i=element(tag);if(tag==='input')i.type=type;i.value=t[key]??'';if(key==='title')i.maxLength=500;if(key==='notes')i.maxLength=10000;i.onchange=()=>mutate('task',t.id,{[key]:type==='date'?i.value||null:i.value});wrap.append(i);p.append(wrap);}p.append(button('◷ Pomodoro · '+duration(totals(model()).get(t.id)),()=>pomodoro.select(t.id),'focus-task'));
+ field('Título','title');field('Fecha programada','scheduledDate','input','date');field('Fecha de vencimiento','due','input','date');field('Notas','notes','textarea');const l=element('label','Lista'),s=element('select');s.append(new Option('Sin lista',''));for(const list of model().filter(x=>x.kind==='list'))s.append(new Option(list.title,list.id));s.value=t.listId||'';s.onchange=()=>mutate('task',t.id,{listId:s.value||null});l.append(s);p.append(l,element('div',undefined,'day-control'));renderSteps(p,t.id);updateDayControl(p,t);p.append(button('Eliminar tarea',()=>{if(confirm('¿Eliminar esta tarea?')){removeTask(t.id);}},'danger'));}
 function schedule(){clearTimeout(timer);if(ready&&validKey(state.linkKey)&&!document.hidden&&navigator.onLine)timer=setTimeout(()=>sync(),delay);}
 async function linkDevice(value){
  const key=keyFromLink(value,location.origin);
@@ -182,13 +195,16 @@ $('config').addEventListener('close',()=>{$('link-value').value='';});$('export'
 window.addEventListener('online',()=>{delay=30000;sync();});window.addEventListener('offline',()=>{clearTimeout(timer);status('Sin conexión · modo local');});document.addEventListener('visibilitychange',()=>{if(!document.hidden){delay=30000;sync();}else clearTimeout(timer);});
 window.addEventListener('hashchange',async()=>{try{if(await linkFromAddress())sync();}catch{status('No se pudo vincular el dispositivo');}});
 try{
- await open();ready=true;render();
+ await open();ready=true;
+ pomodoro=timerUI({$,state,save,sync,model,render,button,element,uuid,show:showTimer,mutate});
+ render();
  const refreshDay=watchDay(render);
  window.addEventListener('pageshow',refreshDay);
  window.addEventListener('focus',refreshDay);
  document.addEventListener('visibilitychange',()=>{if(!document.hidden)refreshDay();});
  // The task list is visible before any attempt to contact the server.
  await linkFromAddress();await save();
+ pomodoro.tick();
  sync();
  if('serviceWorker'in navigator)navigator.serviceWorker.register('/sw.js').catch(()=>console.warn('No se pudo preparar la caché offline'));
 }catch(e){status('No se pudo abrir el almacenamiento');console.error(e);}

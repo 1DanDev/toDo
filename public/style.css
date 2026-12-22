@@ -25,3 +25,28 @@
 #draft-error{color:#bf4545}
 #draft-error:empty{display:none}
 @media(max-width:760px){#editor{width:100%}}
+#pomodoro{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);align-items:start;gap:16px;margin:24px 0;max-width:980px}
+.pomo-card{background:var(--paper);border:1px solid var(--line);border-radius:12px;padding:clamp(12px,2vw,24px);min-width:0}
+#pomo-modes,.pomo-actions{display:flex;flex-wrap:wrap;justify-content:center;gap:4px}
+#pomo-modes button{border-radius:8px;font-size:14px;padding:9px}
+#pomo-modes [aria-pressed=true],#pomo-mini{background:#e5edfb;color:#2859a3;font-weight:600}
+#pomo-mini{font-size:14px;border-radius:20px;font-variant-numeric:tabular-nums;padding:6px 10px}
+#pomo-ring{width:min(210px,82%);aspect-ratio:1;margin:22px auto;border-radius:50%;background:conic-gradient(var(--blue) var(--progress,0%),var(--line) 0);display:grid;place-items:center}
+#pomo-clock{width:93%;height:93%;background:var(--paper);display:grid;place-items:center;border-radius:50%;font-size:clamp(30px,4vw,42px);font-variant-numeric:tabular-nums;letter-spacing:-1px}
+#pomo-label{display:grid;gap:6px;color:var(--muted);font-size:14px}
+#pomo-task{max-width:100%;min-width:0;background:var(--paper);color:inherit;border:1px solid var(--line);padding:12px;border-radius:7px;font-size:16px}
+.pomo-actions{margin-top:18px}
+#pomo-toggle,#pomo-settings button{background:#2859a3;color:white;border-radius:7px;min-width:120px}
+#pomo-message{text-align:center;color:var(--muted);font-size:14px}
+#pomodoro summary,.focus-task{color:var(--blue);cursor:pointer}
+#pomodoro details{border-top:1px solid var(--line);padding-top:14px}
+#pomo-settings label,#pomo-history p{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:12px 0;font-size:14px;overflow-wrap:anywhere}
+#pomo-settings input{width:86px}
+.pomo-card h2{font-size:18px;margin:0 0 8px}
+#pomo-total{font-size:22px;color:var(--blue)}
+#pomo-history small{flex:none;color:var(--muted)}
+#pomo-history p{border-top:1px solid var(--line);padding-top:12px}
+@media(max-width:1050px){#pomodoro{grid-template-columns:1fr}}
+@media(max-width:480px){header{padding:0 6px;gap:5px}#pomo-modes button{font-size:13px;padding:8px 5px}header #status{font-size:11px}}
+
+#pomo-result{margin-top:16px;color:var(--blue);border-radius:8px;background:var(--paper);border:1px solid var(--line)}

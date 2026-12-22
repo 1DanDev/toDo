@@ -1,4 +1,26 @@
-<!doctype html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#3568ba"><title>toDo</title><link rel="manifest" href="/manifest.webmanifest"><link rel="icon" href="/icon.svg"><link rel="apple-touch-icon" href="/icon-192.png"><link rel="stylesheet" href="/style.css"></head><body><header><button id="menu" aria-label="Abrir listas">☰</button><strong>toDo</strong><span id="status" role="status">Local</span><button id="settings" aria-label="Configuración">⚙</button></header><div class="layout"><aside id="sidebar"><nav id="nav"></nav><form id="new-list"><input id="list-title" placeholder="Nueva lista" maxlength="200" required aria-label="Nombre de lista"><button aria-label="Crear lista">＋</button></form></aside><main><div class="heading"><h1 id="heading">Mi día</h1><span id="date"></span></div><form id="new-task"><button aria-label="Añadir tarea">＋</button><input id="task-title" placeholder="Agregar una tarea" required maxlength="500" autocomplete="off" aria-label="Título de tarea"><button type="button" id="expand-task" aria-haspopup="dialog">Detalles</button></form><div id="tasks"></div></main><aside id="detail" hidden></aside></div><dialog id="editor" aria-labelledby="draft-heading">
+<!doctype html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#3568ba"><title>toDo</title><link rel="manifest" href="/manifest.webmanifest"><link rel="icon" href="/icon.svg"><link rel="apple-touch-icon" href="/icon-192.png"><link rel="stylesheet" href="/style.css"></head><body><header><button id="menu" aria-label="Abrir listas">☰</button><strong>toDo</strong><button hidden id="pomo-mini" aria-label="Ver Pomodoro"></button><span id="status" role="status">Local</span><button id="settings" aria-label="Configuración">⚙</button></header><div class="layout"><aside id="sidebar"><nav id="nav"></nav><form id="new-list"><input id="list-title" placeholder="Nueva lista" maxlength="200" required aria-label="Nombre de lista"><button aria-label="Crear lista">＋</button></form></aside><main><div class="heading"><h1 id="heading">Mi día</h1><span id="date"></span></div><button id="pomo-result" hidden></button><section id="pomodoro" hidden aria-label="Temporizador Pomodoro">
+ <div class="pomo-card">
+  <div id="pomo-modes" role="group" aria-label="Tipo de sesión"></div>
+  <div id="pomo-ring"><strong id="pomo-clock" role="timer">25:00</strong></div>
+  <label id="pomo-label">Tarea<select id="pomo-task"></select></label>
+  <div class="pomo-actions">
+   <button id="pomo-toggle">Iniciar</button>
+   <button id="pomo-stop" hidden>Finalizar</button>
+  </div>
+  <p role="status" id="pomo-message"></p>
+  <details><summary>Duración y descansos</summary>
+   <form id="pomo-settings">
+    <label>Concentración (min)<input required type="number" min="1" max="1440" name="focusMinutes"></label>
+    <label>Descanso corto (min)<input required type="number" min="1" max="1440" name="shortBreakMinutes"></label>
+    <label>Descanso largo (min)<input required type="number" min="1" max="1440" name="longBreakMinutes"></label>
+    <label>Sesiones antes del descanso largo<input required type="number" min="1" max="100" name="sessionsBeforeLongBreak"></label>
+    <button>Guardar ajustes</button>
+   </form>
+  </details>
+ </div>
+ <div class="pomo-card"><h2>Concentración de hoy</h2><strong id="pomo-total"></strong><div id="pomo-history"></div></div>
+</section>
+<form id="new-task"><button aria-label="Añadir tarea">＋</button><input id="task-title" placeholder="Agregar una tarea" required maxlength="500" autocomplete="off" aria-label="Título de tarea"><button type="button" id="expand-task" aria-haspopup="dialog">Detalles</button></form><div id="tasks"></div></main><aside id="detail" hidden></aside></div><dialog id="editor" aria-labelledby="draft-heading">
  <form id="create-form">
   <fieldset id="draft-fields">
    <h2 id="draft-heading">Nueva tarea</h2>
@@ -23,4 +45,4 @@
   </fieldset>
  </form>
 </dialog>
-<dialog id="config"><h2>Sincronización</h2><p>Tus tareas se guardan en este dispositivo. Se sincronizan automáticamente cuando hay conexión.</p><p id="config-status" role="status"></p><button id="close-config" type="button">Cerrar</button><button id="sync-now" type="button">Sincronizar ahora</button><form id="link-form"><label>Enlace privado de toDo<input id="link-value" type="password" placeholder="Pega aquí el enlace completo" inputmode="url" autocomplete="off" autocapitalize="off" spellcheck="false"></label><button id="link-save" type="submit">Vincular dispositivo</button></form><button id="export" type="button">Exportar JSON</button></dialog><div id="sync-notice" role="status" hidden></div><script type="module" src="/app.js?v=042"></script></body></html>
+<dialog id="config"><h2>Sincronización</h2><p>Tus tareas se guardan en este dispositivo. Se sincronizan automáticamente cuando hay conexión.</p><p id="config-status" role="status"></p><button id="close-config" type="button">Cerrar</button><button id="sync-now" type="button">Sincronizar ahora</button><form id="link-form"><label>Enlace privado de toDo<input id="link-value" type="password" placeholder="Pega aquí el enlace completo" inputmode="url" autocomplete="off" autocapitalize="off" spellcheck="false"></label><button id="link-save" type="submit">Vincular dispositivo</button></form><button id="export" type="button">Exportar JSON</button></dialog><div id="sync-notice" role="status" hidden></div><script type="module" src="/app.js?v=043"></script></body></html>

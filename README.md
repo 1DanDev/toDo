@@ -1,4 +1,4 @@
-# toDo personal · 0.4.2
+# toDo personal · 0.4.3
 
 PWA personal con HTML/CSS/JS, IndexedDB, service worker, Cloudflare Workers y D1. La interfaz abre desde la caché y las tareas se cargan desde IndexedDB. La sincronización es independiente de la interfaz, sin pantalla de inicio de sesión ni contraseña por dispositivo.
 
@@ -69,3 +69,15 @@ Cancelar descarta el formulario y conserva el título de la entrada rápida.
 Crear tarea guarda la tarea y los pasos en una escritura local. El envío sigue
 en lotes de hasta 20 operaciones. Desde la ficha se pueden agregar, renombrar,
 completar o quitar pasos. Eliminar la tarea elimina también sus pasos conocidos.
+
+## 0.4.3 · Pomodoro
+Selecciona Pomodoro en el menú o en los detalles de una tarea. Elige la tarea
+antes de iniciar o trabaja sin asignación. La tarea queda fija durante la sesión.
+Iniciar, pausar y reanudar guardan el reloj en IndexedDB. Finalizar registra
+el tiempo efectivo (segundos enteros). Los descansos y pausas no suman trabajo.
+Cada sesión completada propone el descanso siguiente. El inicio es manual.
+La duración inicial es 25/5/15 minutos con descanso largo cada cuatro pomodoros.
+La configuración y las sesiones se sincronizan. El reloj activo y el ciclo
+pertenecen al dispositivo. Usa una sola pestaña. Si la PWA se suspende o cierra,
+el reloj se recalcula al volver sin exceder el tiempo previsto. La sesión se
+asigna a la fecha local de finalización. No hay alarma con la app cerrada.
