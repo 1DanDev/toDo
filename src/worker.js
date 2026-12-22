@@ -1,14 +1,8 @@
 import {authorized} from './access.js';
 import {validKey} from '../public/link.js';
 const json = (data,status=200) => Response.json(data,{status,headers:{'Cache-Control':'no-store'}});
-const validId = s => typeof s==='string' && /^[a-zA-Z0-9_-]{1,80}$/.test(s);
-export function validOp(o){
- if(!o || !validId(o.opId)||!validId(o.id)||!['task','list'].includes(o.kind)||!['patch','delete'].includes(o.action)) return false;
- if(o.action==='delete') return true;
- const p=o.patch; if(!p||typeof p!=='object'||Array.isArray(p))return false;
- const checks=o.kind==='list'?{title:v=>typeof v==='string'&&v.length<=200}:{title:v=>typeof v==='string'&&v.length<=500,notes:v=>typeof v==='string'&&v.length<=10000,done:v=>typeof v==='boolean',important:v=>typeof v==='boolean',listId:v=>v===null||validId(v),due:v=>v===null||typeof v==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(v),day:v=>v===null||typeof v==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(v),created:v=>typeof v==='string'&&v.length<=40};
- return Object.keys(p).every(k=>Object.hasOwn(checks,k)&&checks[k](p[k]));
-}
+import {validOp} from './schema.js';
+export {validOp};
 export default {async fetch(req,env){
  const u=new URL(req.url);if(!u.pathname.startsWith('/api/'))return env.ASSETS.fetch(req);
  if(u.pathname!=='/api/sync'||req.method!=='POST')return json({error:'No encontrado'},404);
@@ -24,7 +18,10 @@ export default {async fetch(req,env){
  const statements=[];
  for(const o of body.ops){
   if(o.action==='patch'){
-   statements.push(env.DB.prepare("INSERT INTO entities(id,kind,data,deleted,revision) SELECT ?1,?2,json(?3),0,(SELECT COALESCE(MAX(revision),0)+1 FROM entities) WHERE NOT EXISTS(SELECT 1 FROM applied WHERE id=?4) ON CONFLICT(id) DO UPDATE SET data=json_patch(entities.data,excluded.data), revision=excluded.revision WHERE entities.deleted=0 AND entities.kind=excluded.kind").bind(o.id,o.kind,JSON.stringify(o.patch),o.opId));
+   const patch={...o.patch};
+   // An offline goal edit must not erase an already earned day.
+   if(o.kind==='dailyGoal' && patch.achievedAt===null)delete patch.achievedAt;
+   statements.push(env.DB.prepare("INSERT INTO entities(id,kind,data,deleted,revision) SELECT ?1,?2,json(?3),0,(SELECT COALESCE(MAX(revision),0)+1 FROM entities) WHERE NOT EXISTS(SELECT 1 FROM applied WHERE id=?4) ON CONFLICT(id) DO UPDATE SET data=json_patch(entities.data,excluded.data), revision=excluded.revision WHERE entities.deleted=0 AND entities.kind=excluded.kind AND entities.kind!='session'").bind(o.id,o.kind,JSON.stringify(patch),o.opId));
   }else{
    statements.push(env.DB.prepare("INSERT INTO entities(id,kind,data,deleted,revision) SELECT ?1,?2,'{}',1,(SELECT COALESCE(MAX(revision),0)+1 FROM entities) WHERE NOT EXISTS(SELECT 1 FROM applied WHERE id=?3) ON CONFLICT(id) DO UPDATE SET deleted=1, revision=excluded.revision WHERE entities.kind=excluded.kind AND entities.deleted=0").bind(o.id,o.kind,o.opId));
   }

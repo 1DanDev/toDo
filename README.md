@@ -1,9 +1,9 @@
-# toDo personal · 0.3.0
+# toDo personal · 0.4.0
 
 PWA personal con HTML/CSS/JS, IndexedDB, service worker, Cloudflare Workers y D1. La interfaz abre desde la caché y las tareas se cargan desde IndexedDB. La sincronización es independiente de la interfaz, sin pantalla de inicio de sesión ni contraseña por dispositivo.
 
 ## Desarrollo y despliegue
-Node.js 22 o superior recomendado.
+Node.js 22.13 o superior para las pruebas con SQLite.
 ```sh
 npm install
 npm test
@@ -35,3 +35,21 @@ Cola local con UUID, lotes de 20, cambios parciales, cursor de revisiones y pág
 
 ## Pruebas
 `npm test` incluye modelo, validación de operaciones, autorización por enlace, rechazo de solicitudes no autenticadas sin consultar D1, y comportamiento cache-first del service worker. Falta comprobar el despliegue real, instalación, actualización desde 0.2.0 y sincronización entre dispositivos.
+
+## 0.4.0 · Modelo de productividad (etapa 1)
+La migración 0003 amplía el campo kind de entities y conserva los datos, las
+revisiones y applied. La PWA mantiene el mismo almacén de IndexedDB y su cola.
+La interfaz de productividad se incorpora en etapas posteriores.
+
+- task.scheduledDate (AAAA-MM-DD o null) es independiente de day y due.
+- subtask enlaza taskId, title, done y position. Admite ediciones parciales.
+- session registra un intervalo terminado por ID único. El primer registro
+  prevalece en reintentos. Incluye taskId opcional (null si no hay tarea),
+  date, startedAt y endedAt en UTC, durationSeconds sin pausas, plannedSeconds,
+  type (focus, shortBreak, longBreak) y status (completed, interrupted).
+  Los descansos usan taskId null. El reloj en curso queda fuera de la API.
+- dailyGoal usa goal_AAAA-MM-DD. Enviar juntos date, mode (pomodoros o minutes)
+  y target. Un achievedAt vacío no borra una meta alcanzada.
+- settings usa pomodoro_settings. Campos admitidos en src/schema.js.
+- Se mantienen /api/sync y su autorización. No se guardan contadores acumulados
+  en las tareas. Los totales se derivarán de las sesiones.
