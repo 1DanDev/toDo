@@ -1,4 +1,4 @@
-# toDo personal · 0.4.1
+# toDo personal · 0.4.2
 
 PWA personal con HTML/CSS/JS, IndexedDB, service worker, Cloudflare Workers y D1. La interfaz abre desde la caché y las tareas se cargan desde IndexedDB. La sincronización es independiente de la interfaz, sin pantalla de inicio de sesión ni contraseña por dispositivo.
 
@@ -61,3 +61,11 @@ hoy sin fijar una fecha límite. Mi día muestra la selección manual y las tare
 programadas para hoy. Si no hay programación se usa el vencimiento.
 Se evalúa la fecha local del dispositivo al abrir, reanudar o cruzar medianoche,
 incluso sin red. El cambio de día no edita las tareas ni consume escrituras en D1.
+
+## 0.4.2 · Creación avanzada
+Usa Enter o ＋ para crear al instante. Detalles recupera el título escrito y
+permite elegir lista, fechas, notas, estado, importancia, Mi día y subtareas.
+Cancelar descarta el formulario y conserva el título de la entrada rápida.
+Crear tarea guarda la tarea y los pasos en una escritura local. El envío sigue
+en lotes de hasta 20 operaciones. Desde la ficha se pueden agregar, renombrar,
+completar o quitar pasos. Eliminar la tarea elimina también sus pasos conocidos.
