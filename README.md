@@ -1,4 +1,4 @@
-# toDo personal · 0.4.0
+# toDo personal · 0.4.1
 
 PWA personal con HTML/CSS/JS, IndexedDB, service worker, Cloudflare Workers y D1. La interfaz abre desde la caché y las tareas se cargan desde IndexedDB. La sincronización es independiente de la interfaz, sin pantalla de inicio de sesión ni contraseña por dispositivo.
 
@@ -53,3 +53,11 @@ La interfaz de productividad se incorpora en etapas posteriores.
 - settings usa pomodoro_settings. Campos admitidos en src/schema.js.
 - Se mantienen /api/sync y su autorización. No se guardan contadores acumulados
   en las tareas. Los totales se derivarán de las sesiones.
+
+## 0.4.1 · Mi día automático
+En Detalles, selecciona Fecha programada para elegir cuándo trabajar. Planeado
+incluye tareas con programación o vencimiento. Su entrada rápida programa para
+hoy sin fijar una fecha límite. Mi día muestra la selección manual y las tareas
+programadas para hoy. Si no hay programación se usa el vencimiento.
+Se evalúa la fecha local del dispositivo al abrir, reanudar o cruzar medianoche,
+incluso sin red. El cambio de día no edita las tareas ni consume escrituras en D1.

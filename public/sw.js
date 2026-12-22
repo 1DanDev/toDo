@@ -1,4 +1,4 @@
-const CACHE='todo-shell-v8';
+const CACHE='todo-shell-v9';
 const FILES=['/','/style.css','/app.js','/model.js','/link.js','/manifest.webmanifest','/icon.svg','/icon-192.png','/icon-512.png'];
 // A complete new shell is installed before we replace the old one. Do not cache login redirects.
 self.addEventListener('install',event=>event.waitUntil((async()=>{
